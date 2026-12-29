@@ -102,42 +102,61 @@ const selectedProduct = ref(null)
 const selectedSpecs = ref({})
 const quantity = ref(1)
 const specLabels = { cup_size: '杯型', sweetness: '糖度', ice: '冰度' }
+let categoryReqSeq = 0
 
 const totalPrice = computed(() => {
-  if (!selectedProduct.value) return 0
+  if (!selectedProduct.value) return '0.00'
   let price = Number(selectedProduct.value.price)
   for (const [type, specId] of Object.entries(selectedSpecs.value)) {
     const specs = selectedProduct.value.specs[type] || []
     const spec = specs.find((s) => s.id === specId)
     if (spec) price += Number(spec.priceDiff)
   }
-  return price
+  return price.toFixed(2)
 })
 
 onMounted(async () => {
-  const c = await Promise.allSettled([getCategories()])
-  if (c[0].status === 'fulfilled') categories.value = c[0].value.data
+  try {
+    categories.value = (await getCategories()).data || []
+  } catch (e) {
+    ElMessage.error(e.message || '分类加载失败')
+  }
   const initCat = route.query.category
-  if (initCat) selectCategory(Number(initCat))
-  else if (categories.value.length) selectCategory(categories.value[0].id)
+  const parsed = Number(initCat)
+  if (initCat !== undefined && initCat !== '' && Number.isInteger(parsed) && parsed > 0) {
+    selectCategory(parsed)
+  } else if (categories.value.length) {
+    selectCategory(categories.value[0].id)
+  }
 })
 
 async function selectCategory(catId) {
+  const seq = ++categoryReqSeq
   activeCat.value = catId
-  const res = await getProducts(catId)
-  products.value = res.data
+  try {
+    const res = await getProducts(catId)
+    if (seq !== categoryReqSeq) return
+    products.value = res.data || []
+  } catch (e) {
+    if (seq !== categoryReqSeq) return
+    ElMessage.error(e.message || '商品加载失败')
+  }
 }
 
 async function openSpec(product) {
-  const res = await getProductDetail(product.id)
-  selectedProduct.value = res.data
-  const defaults = {}
-  for (const [type, specs] of Object.entries(res.data.specs || {})) {
-    if (specs.length) defaults[type] = specs[0].id
+  try {
+    const res = await getProductDetail(product.id)
+    selectedProduct.value = res.data
+    const defaults = {}
+    for (const [type, specs] of Object.entries(res.data.specs || {})) {
+      if (specs.length) defaults[type] = specs[0].id
+    }
+    selectedSpecs.value = defaults
+    quantity.value = 1
+    drawerVisible.value = true
+  } catch (e) {
+    ElMessage.error(e.message || '商品详情加载失败')
   }
-  selectedSpecs.value = defaults
-  quantity.value = 1
-  drawerVisible.value = true
 }
 
 async function handleAddToCart() {

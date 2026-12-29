@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Configuration;
 public class AiConfig {
 
     private String apiKey = "";
-    private String baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
-    private String model = "qwen-turbo";
+    private String baseUrl = "https://api.deepseek.com";
+    private String model = "deepseek-chat";
     private int maxTokens = 1000;
 
     public String getApiKey() { return apiKey; }
@@ -18,7 +18,13 @@ public class AiConfig {
     public String getBaseUrl() { return baseUrl; }
     public void setBaseUrl(String baseUrl) {
         if (baseUrl != null && !baseUrl.isBlank()) {
-            this.baseUrl = baseUrl.trim();
+            String normalized = baseUrl.trim();
+            while (normalized.endsWith("/")) {
+                normalized = normalized.substring(0, normalized.length() - 1);
+            }
+            if (!normalized.isEmpty()) {
+                this.baseUrl = normalized;
+            }
         }
     }
 

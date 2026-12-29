@@ -1,7 +1,6 @@
 package com.teasmart.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.teasmart.entity.Order;
 import com.teasmart.entity.Product;
 import com.teasmart.entity.User;
 import com.teasmart.mapper.OrderMapper;
@@ -31,24 +30,19 @@ public class DashboardService {
     public Map<String, Object> getStats() {
         LocalDateTime todayStart = LocalDate.now().atStartOfDay();
 
-        Long todayOrders = orderMapper.selectCount(
-                new LambdaQueryWrapper<Order>().ge(Order::getCreatedAt, todayStart));
+        Long todayOrders = orderMapper.countPaidOrdersSince(todayStart);
+        BigDecimal todaySales = orderMapper.sumPaidSalesSince(todayStart);
 
-        BigDecimal todaySales = orderMapper.selectList(
-                new LambdaQueryWrapper<Order>()
-                        .ge(Order::getCreatedAt, todayStart)
-                        .in(Order::getStatus, 1, 2, 3))
-                .stream()
-                .map(Order::getTotalAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        Long totalUsers = userMapper.selectCount(null);
+        Long totalUsers = userMapper.selectCount(
+                new LambdaQueryWrapper<User>().eq(User::getRole, "USER"));
         Long totalProducts = productMapper.selectCount(
-                new LambdaQueryWrapper<Product>().eq(Product::getDeleted, 0));
+                new LambdaQueryWrapper<Product>()
+                        .eq(Product::getDeleted, 0)
+                        .eq(Product::getStatus, 1));
 
         Map<String, Object> stats = new HashMap<>();
-        stats.put("todayOrderCount", todayOrders);
-        stats.put("todaySalesAmount", todaySales);
+        stats.put("todayOrderCount", todayOrders != null ? todayOrders : 0L);
+        stats.put("todaySalesAmount", todaySales != null ? todaySales : BigDecimal.ZERO);
         stats.put("totalUserCount", totalUsers);
         stats.put("totalProductCount", totalProducts);
         return stats;

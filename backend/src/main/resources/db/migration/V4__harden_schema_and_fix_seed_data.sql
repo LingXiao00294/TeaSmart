@@ -10,3 +10,8 @@ ALTER TABLE app_user ADD COLUMN token_version INT NOT NULL DEFAULT 0;
 UPDATE banner
 SET status = 0, deleted = 1
 WHERE image IN ('/uploads/banner1.jpg', '/uploads/banner2.jpg', '/uploads/banner3.jpg');
+
+-- N-03: 订单表补充支付时间字段并回填历史已支付订单，用于准确统计今日营收与接单
+ALTER TABLE tea_order ADD COLUMN paid_at TIMESTAMP;
+UPDATE tea_order SET paid_at = COALESCE(updated_at, created_at) WHERE status IN (1, 2, 3) AND paid_at IS NULL;
+CREATE INDEX idx_order_paid_at ON tea_order(paid_at);

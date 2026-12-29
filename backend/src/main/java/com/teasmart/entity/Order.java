@@ -22,6 +22,8 @@ public class Order {
 
     private String remark;
 
+    private LocalDateTime paidAt;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 

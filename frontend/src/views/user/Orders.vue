@@ -75,7 +75,7 @@ async function loadOrders() {
 }
 
 function statusType(s) {
-  return { 0: 'warning', 1: '', 2: 'info', 3: 'success', 4: 'danger' }[s] || ''
+  return { 0: 'warning', 1: 'primary', 2: 'info', 3: 'success', 4: 'danger' }[s] || 'primary'
 }
 </script>
 

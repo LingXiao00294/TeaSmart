@@ -331,13 +331,25 @@ async function sendMessage() {
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''            // 跨 chunk 的不完整行
+    let currentEvent = 'message'
+    let errorDisplayed = false
     const pendingData = []     // 当前 SSE 事件内累积的 data: 行（事件由空行结束，多行用 \n 拼接）
 
     const flushEvent = () => {
+      const eventName = currentEvent
+      currentEvent = 'message'
       if (pendingData.length === 0) return
       const data = pendingData.join('\n')
       pendingData.length = 0
       if (!data || data === '[DONE]') return
+      if (eventName === 'error') {
+        flushAiRender()
+        thinking.value = false
+        messages.value.push({ role: 'ai', content: data, placeholder: true })
+        errorDisplayed = true
+        scrollToBottom()
+        return
+      }
       // 首个 token 到达：插入 AI 气泡，并停止「烹茶中…」
       if (aiMsgIndex < 0) {
         aiMsgIndex = messages.value.length
@@ -348,15 +360,22 @@ async function sendMessage() {
       scheduleAiRender()
     }
 
-    const processLine = (line) => {
+    const processLine = (rawLine) => {
+      const line = rawLine.replace(/\r$/, '')
       if (line === '') { flushEvent(); return }       // 空行 = 事件结束
+      if (line.startsWith('event:')) {
+        let val = line.slice(6)
+        if (val.startsWith(' ')) val = val.slice(1)
+        currentEvent = val || 'message'
+        return
+      }
       if (line.startsWith('data:')) {
         // SSE 约定：字段值为冒号后的内容，仅去掉一个前导空格（保留其余空白，避免丢词间空格/换行）
         let val = line.slice(5)
         if (val.startsWith(' ')) val = val.slice(1)
         pendingData.push(val)
       }
-      // 其它行（event:/id:/retry:/注释）忽略
+      // 其它行（id:/retry:/注释）忽略
     }
 
     while (true) {
@@ -367,12 +386,15 @@ async function sendMessage() {
       buffer = lines.pop()   // 末段可能不完整（无换行结尾），留到下次拼接
       for (const line of lines) processLine(line)
     }
-    if (buffer !== '') processLine(buffer)   // 处理流末残留的尾行
+    buffer += decoder.decode()                // 冲刷 UTF-8 解码器尾部残留字节
+    if (buffer !== '') {
+      for (const line of buffer.split('\n')) processLine(line)
+    }
     flushEvent()                              // flush 未以空行收尾的最后一个事件
     flushAiRender()                           // 确保结束前渲染最后一批已合并 token
 
-    // 如果没有收到任何内容，显示提示（标记占位，不计入下一轮上下文）
-    if (!aiContent) {
+    // 如果没有收到任何内容且未展示后端错误，显示提示（标记占位，不计入下一轮上下文）
+    if (!aiContent && !errorDisplayed) {
       messages.value.push({ role: 'ai', content: '小智暂歇，稍后再来', placeholder: true })
     }
   } catch (e) {

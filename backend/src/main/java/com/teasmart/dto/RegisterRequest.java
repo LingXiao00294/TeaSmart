@@ -13,6 +13,7 @@ public class RegisterRequest {
     @Size(min = 6, max = 100, message = "密码长度6-100")
     private String password;
 
+    @Size(max = 20, message = "手机号长度不能超过20")
     private String phone;
 
     public String getUsername() { return username; }

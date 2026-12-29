@@ -167,7 +167,11 @@ async function savePassword() {
 }
 
 async function handleLogout() {
-  await ElMessageBox.confirm('确定退出茶席？', '提示')
+  try {
+    await ElMessageBox.confirm('确定退出茶席？', '提示')
+  } catch {
+    return
+  }
   userStore.logout()
   router.push('/login')
 }

@@ -30,6 +30,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import request from '@/utils/request'
+import { ElMessage } from 'element-plus'
 
 const list = ref([])
 const total = ref(0)
@@ -38,9 +39,13 @@ const query = reactive({ page: 1, size: 10 })
 onMounted(loadData)
 
 async function loadData() {
-  const res = await request.get('/admin/users', { params: query })
-  list.value = res.data.records || res.data
-  total.value = res.data.total || list.value.length
+  try {
+    const res = await request.get('/admin/users', { params: query })
+    list.value = res.data.records || res.data || []
+    total.value = res.data.total ?? list.value.length
+  } catch (e) {
+    ElMessage.error(e.message || '加载用户失败')
+  }
 }
 </script>
 

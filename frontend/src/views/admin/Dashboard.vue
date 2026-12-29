@@ -24,6 +24,7 @@
 <script setup>
 import { ref, onMounted, markRaw } from 'vue'
 import { adminGetDashboard } from '@/api'
+import { ElMessage } from 'element-plus'
 import { ShoppingCart, Money, User, Goods } from '@element-plus/icons-vue'
 
 const cards = ref([
@@ -40,7 +41,9 @@ onMounted(async () => {
     cards.value[1].value = `¥${d.todaySalesAmount || 0}`
     cards.value[2].value = d.totalUserCount || 0
     cards.value[3].value = d.totalProductCount || 0
-  } catch {}
+  } catch (e) {
+    ElMessage.error(e.message || '加载营业数据失败')
+  }
 })
 </script>
 

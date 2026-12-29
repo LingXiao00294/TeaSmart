@@ -58,7 +58,7 @@
           </el-upload>
           <p class="upload-tip">支持 JPG / PNG / GIF / WEBP，单张不超过 5MB</p>
         </el-form-item>
-        <el-form-item label="链接"><el-input v-model="form.link" placeholder="跳转链接" /></el-form-item>
+        <el-form-item label="链接"><el-input v-model="form.link" maxlength="255" placeholder="跳转链接" /></el-form-item>
         <el-form-item label="排序"><el-input-number v-model="form.sortOrder" :min="0" /></el-form-item>
         <el-form-item label="状态"><el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" /></el-form-item>
       </el-form>
@@ -84,7 +84,13 @@ const uploading = ref(false)
 const form = ref({ image: '', link: '', sortOrder: 0, status: 1 })
 
 onMounted(loadData)
-async function loadData() { list.value = (await adminGetBanners()).data }
+async function loadData() {
+  try {
+    list.value = (await adminGetBanners()).data || []
+  } catch (e) {
+    ElMessage.error(e.message || '加载轮播图失败')
+  }
+}
 
 function openForm(row) {
   form.value = row
@@ -146,10 +152,18 @@ async function handleSave() {
 }
 
 async function handleDelete(id) {
-  await ElMessageBox.confirm('确定删除该轮播图？', '提示', { type: 'warning' })
-  await adminDeleteBanner(id)
-  ElMessage.success('轮播已移除')
-  loadData()
+  try {
+    await ElMessageBox.confirm('确定删除该轮播图？', '提示', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await adminDeleteBanner(id)
+    ElMessage.success('轮播已移除')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.message || '删除失败')
+  }
 }
 </script>
 

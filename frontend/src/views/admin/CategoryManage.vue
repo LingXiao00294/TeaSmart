@@ -26,13 +26,13 @@
 
     <el-dialog v-model="dialogVisible" :title="form.id ? '编辑茶类' : '新增茶类'" width="420px" destroy-on-close>
       <el-form :model="form" label-width="60px">
-        <el-form-item label="名称"><el-input v-model="form.name" placeholder="请输入茶类名称" /></el-form-item>
+        <el-form-item label="名称"><el-input v-model="form.name" maxlength="50" placeholder="请输入茶类名称" /></el-form-item>
         <el-form-item label="排序"><el-input-number v-model="form.sortOrder" :min="0" /></el-form-item>
         <el-form-item label="状态"><el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -45,10 +45,17 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 
 const list = ref([])
 const dialogVisible = ref(false)
+const saving = ref(false)
 const form = ref({ name: '', sortOrder: 0, status: 1 })
 
 onMounted(loadData)
-async function loadData() { list.value = (await adminGetCategories()).data }
+async function loadData() {
+  try {
+    list.value = (await adminGetCategories()).data || []
+  } catch (e) {
+    ElMessage.error(e.message || '加载分类失败')
+  }
+}
 
 function openForm(row) {
   form.value = row ? { ...row } : { name: '', sortOrder: 0, status: 1 }
@@ -56,13 +63,38 @@ function openForm(row) {
 }
 
 async function handleSave() {
-  form.value.id ? await adminUpdateCategory(form.value.id, form.value) : await adminCreateCategory(form.value)
-  ElMessage.success('茶类已保存'); dialogVisible.value = false; loadData()
+  const name = (form.value.name || '').trim()
+  if (!name) {
+    ElMessage.warning('请输入茶类名称')
+    return
+  }
+  saving.value = true
+  try {
+    const payload = { ...form.value, name }
+    form.value.id ? await adminUpdateCategory(form.value.id, payload) : await adminCreateCategory(payload)
+    ElMessage.success('茶类已保存')
+    dialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.message || '保存失败')
+  } finally {
+    saving.value = false
+  }
 }
 
 async function handleDelete(id) {
-  await ElMessageBox.confirm('确定移除此茶类？', '提示', { type: 'warning' })
-  await adminDeleteCategory(id); ElMessage.success('茶类已移除'); loadData()
+  try {
+    await ElMessageBox.confirm('确定移除此茶类？', '提示', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await adminDeleteCategory(id)
+    ElMessage.success('茶类已移除')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.message || '移除失败')
+  }
 }
 </script>
 

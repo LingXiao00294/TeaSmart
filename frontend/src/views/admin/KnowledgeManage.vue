@@ -32,7 +32,7 @@
 
     <el-dialog v-model="dialogVisible" :title="form.id ? '编辑茶识' : '新增茶识'" width="560px" destroy-on-close>
       <el-form :model="form" label-width="60px">
-        <el-form-item label="标题"><el-input v-model="form.title" placeholder="如：品牌介绍、营业时间" /></el-form-item>
+        <el-form-item label="标题"><el-input v-model="form.title" maxlength="100" placeholder="如：品牌介绍、营业时间" /></el-form-item>
         <el-form-item label="分类">
           <el-select v-model="form.category" allow-create filterable style="width:100%">
             <el-option label="店铺简介" value="店铺简介" />
@@ -47,7 +47,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -60,10 +60,17 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 
 const list = ref([])
 const dialogVisible = ref(false)
+const saving = ref(false)
 const form = ref({ title: '', content: '', category: '自定义', sortOrder: 0, status: 1 })
 
 onMounted(loadData)
-async function loadData() { list.value = (await adminGetKnowledge()).data }
+async function loadData() {
+  try {
+    list.value = (await adminGetKnowledge()).data || []
+  } catch (e) {
+    ElMessage.error(e.message || '加载茶识失败')
+  }
+}
 
 function openForm(row) {
   form.value = row ? { ...row } : { title: '', content: '', category: '自定义', sortOrder: 0, status: 1 }
@@ -71,15 +78,45 @@ function openForm(row) {
 }
 
 async function handleSave() {
-  form.value.id
-    ? await adminUpdateKnowledge(form.value.id, form.value)
-    : await adminCreateKnowledge(form.value)
-  ElMessage.success('茶识已保存'); dialogVisible.value = false; loadData()
+  const title = (form.value.title || '').trim()
+  const content = (form.value.content || '').trim()
+  if (!title) {
+    ElMessage.warning('请输入标题')
+    return
+  }
+  if (!content) {
+    ElMessage.warning('请输入内容')
+    return
+  }
+  saving.value = true
+  try {
+    const payload = { ...form.value, title, content }
+    form.value.id
+      ? await adminUpdateKnowledge(form.value.id, payload)
+      : await adminCreateKnowledge(payload)
+    ElMessage.success('茶识已保存')
+    dialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.message || '保存失败')
+  } finally {
+    saving.value = false
+  }
 }
 
 async function handleDelete(id) {
-  await ElMessageBox.confirm('确定移除此茶识？', '提示', { type: 'warning' })
-  await adminDeleteKnowledge(id); ElMessage.success('茶识已移除'); loadData()
+  try {
+    await ElMessageBox.confirm('确定移除此茶识？', '提示', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await adminDeleteKnowledge(id)
+    ElMessage.success('茶识已移除')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.message || '移除失败')
+  }
 }
 </script>
 

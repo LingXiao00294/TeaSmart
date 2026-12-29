@@ -1,6 +1,7 @@
 package com.teasmart.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import java.time.LocalDateTime;
 
@@ -13,6 +14,7 @@ public class User {
 
     private String username;
 
+    @JsonIgnore
     private String password;
 
     private String phone;
@@ -20,6 +22,8 @@ public class User {
     private String avatar;
 
     private String role;
+
+    private Integer tokenVersion;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

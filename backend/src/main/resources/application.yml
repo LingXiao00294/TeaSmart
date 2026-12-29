@@ -27,13 +27,12 @@ app:
   base-path: ${APP_BASE_PATH:/teasmart}
 
 jwt:
-  secret: ${JWT_SECRET:teasmart-default-secret-key-at-least-32-chars-long!!}
+  secret: ${JWT_SECRET:teasmart-dev-only-secret-key-at-least-32-chars!!}
   expiration: 86400000  # 24小时
 
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       id-type: auto

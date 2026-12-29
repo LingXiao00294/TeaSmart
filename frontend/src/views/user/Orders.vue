@@ -8,6 +8,7 @@
         <el-tab-pane label="全部" name="" />
         <el-tab-pane label="待支付" name="0" />
         <el-tab-pane label="已支付" name="1" />
+        <el-tab-pane label="制作中" name="2" />
         <el-tab-pane label="已完成" name="3" />
         <el-tab-pane label="已取消" name="4" />
       </el-tabs>
@@ -25,7 +26,7 @@
           <span class="order__no">{{ o.orderNo }}</span>
           <el-tag :type="statusType(o.status)" size="small" effect="plain" round>{{ o.statusText }}</el-tag>
         </div>
-        <div v-for="item in o.items" :key="item.productId" class="order__item">
+        <div v-for="(item, idx) in o.items" :key="`${item.productId}-${item.specInfo || ''}-${idx}`" class="order__item">
           <span class="order__item-name font-heading">{{ item.productName }}<small>（{{ item.specInfo }}）</small></span>
           <span class="order__item-amt">×{{ item.quantity }} <span class="price">{{ item.subtotal }}</span></span>
         </div>

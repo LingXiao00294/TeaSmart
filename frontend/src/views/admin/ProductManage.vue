@@ -14,6 +14,17 @@
 
     <el-table :data="list" stripe>
       <el-table-column prop="id" label="ID" width="60" />
+      <el-table-column label="图片" width="90">
+        <template #default="{ row }">
+          <el-image
+            v-if="row.image"
+            :src="row.image"
+            class="prod-thumb"
+            fit="cover"
+          />
+          <span v-else class="prod-thumb--empty">-</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="name" label="茶品名" />
       <el-table-column prop="price" label="价格" width="100">
         <template #default="{ row }">¥{{ row.price }}</template>
@@ -46,6 +57,44 @@
           </el-select>
         </el-form-item>
         <el-form-item label="名称"><el-input v-model="form.name" placeholder="茶品名称" /></el-form-item>
+        <el-form-item label="图片">
+          <div class="prod-upload-wrap">
+            <el-upload
+              class="prod-upload"
+              :http-request="handleUpload"
+              :before-upload="beforeUpload"
+              :show-file-list="false"
+              accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp"
+            >
+              <div class="upload-box" :class="{ 'is-uploading': uploading }">
+                <el-image
+                  v-if="form.image"
+                  :key="form.image"
+                  :src="form.image"
+                  :preview-disabled="true"
+                  class="upload-box__img"
+                  fit="cover"
+                />
+                <div v-else class="upload-placeholder">
+                  <el-icon :size="24"><UploadFilled /></el-icon>
+                  <span>点击上传图片</span>
+                </div>
+                <div v-if="form.image && !uploading" class="upload-box__mask">点击替换</div>
+                <div v-if="uploading" class="upload-box__loading">上传中…</div>
+              </div>
+            </el-upload>
+            <div class="upload-meta">
+              <el-button
+                v-if="form.image && !uploading"
+                link
+                type="danger"
+                size="small"
+                @click="form.image = ''"
+              >清除图片</el-button>
+              <p class="upload-tip">支持 JPG / PNG / GIF / WEBP，单张不超过 5MB</p>
+            </div>
+          </div>
+        </el-form-item>
         <el-form-item label="价格"><el-input-number v-model="form.price" :min="0" :precision="2" style="width:100%" /></el-form-item>
         <el-form-item label="描述"><el-input v-model="form.description" type="textarea" :rows="3" placeholder="茶品描述" /></el-form-item>
         <el-form-item label="状态"><el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="上架" inactive-text="下架" /></el-form-item>
@@ -76,15 +125,18 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { adminGetProducts, adminCreateProduct, adminUpdateProduct, adminDeleteProduct, adminGetCategories, adminGetProduct } from '@/api'
+import { adminGetProducts, adminCreateProduct, adminUpdateProduct, adminDeleteProduct, adminGetCategories, adminGetProduct, adminUpload } from '@/api'
+import { validateImageFile } from '@/utils/upload'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { UploadFilled } from '@element-plus/icons-vue'
 
 const list = ref([])
 const total = ref(0)
 const categories = ref([])
 const dialogVisible = ref(false)
+const uploading = ref(false)
 const query = reactive({ categoryId: null, keyword: '', page: 1, size: 10 })
-const form = ref({ categoryId: null, name: '', price: 0, description: '', status: 1, specs: [] })
+const form = ref({ categoryId: null, name: '', image: '', price: 0, description: '', status: 1, specs: [] })
 const specGroups = ref({})
 const specLabels = { cup_size: '杯型', sweetness: '糖度', ice: '冰度' }
 
@@ -95,13 +147,52 @@ async function loadData() {
   list.value = res.data.records; total.value = res.data.total
 }
 
+function beforeUpload(file) {
+  const err = validateImageFile(file)
+  if (err) {
+    ElMessage.error(err)
+    return false
+  }
+  return true
+}
+
+async function handleUpload({ file }) {
+  if (uploading.value) return
+  uploading.value = true
+  try {
+    form.value.image = (await adminUpload(file)).data
+    ElMessage.success('上传成功')
+  } catch (e) {
+    ElMessage.error(e.message || '上传失败，请稍后重试')
+  } finally {
+    uploading.value = false
+  }
+}
+
 async function openForm(row) {
   if (row) {
     const p = (await adminGetProduct(row.id)).data
-    form.value = { id: p.id, categoryId: p.categoryId, name: p.name, price: p.price, description: p.description, status: p.status }
-    specGroups.value = p.specs || {}
+    form.value = {
+      id: p.id,
+      categoryId: p.categoryId,
+      name: p.name,
+      image: p.image || '',
+      price: Number(p.price ?? 0),
+      description: p.description ?? '',
+      status: p.status,
+    }
+    const normalized = {}
+    for (const [type, group] of Object.entries(p.specs || {})) {
+      normalized[type] = group.map((s) => ({
+        id: s.id,
+        specType: s.specType || type,
+        specName: s.specName ?? '',
+        priceDiff: Number(s.priceDiff ?? 0),
+      }))
+    }
+    specGroups.value = normalized
   } else {
-    form.value = { categoryId: categories.value[0]?.id, name: '', price: 0, description: '', status: 1 }
+    form.value = { categoryId: categories.value[0]?.id, name: '', image: '', price: 0, description: '', status: 1 }
     specGroups.value = {}
   }
   dialogVisible.value = true
@@ -113,8 +204,20 @@ function removeSpec(type, i) { specGroups.value[type].splice(i, 1); if (!specGro
 
 async function handleSave() {
   const specs = []
-  for (const group of Object.values(specGroups.value)) specs.push(...group.filter(s => s.specName))
-  form.value.id ? await adminUpdateProduct(form.value.id, { ...form.value, specs }) : await adminCreateProduct({ ...form.value, specs })
+  for (const [type, group] of Object.entries(specGroups.value)) {
+    for (const s of group) {
+      const specName = (s.specName || '').trim()
+      if (!specName) continue
+      specs.push({
+        ...(s.id != null ? { id: s.id } : {}),
+        specType: s.specType || type,
+        specName,
+        priceDiff: Number(s.priceDiff ?? 0),
+      })
+    }
+  }
+  const payload = { ...form.value, specs }
+  form.value.id ? await adminUpdateProduct(form.value.id, payload) : await adminCreateProduct(payload)
   ElMessage.success('茶品已保存'); dialogVisible.value = false; loadData()
 }
 
@@ -133,4 +236,59 @@ async function handleDelete(id) {
 .spec-type-title { font-weight: 600; font-size: 14px; margin-bottom: 8px; color: var(--text-primary); }
 .spec-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .spec-actions { display: flex; gap: 8px; margin-top: 12px; }
+.prod-thumb { width: 52px; height: 52px; border-radius: 6px; display: block; }
+.prod-thumb--empty { color: var(--tea-text-3, #909399); }
+.prod-upload-wrap { display: flex; align-items: flex-end; gap: 14px; }
+.prod-upload :deep(.el-upload) { display: block; }
+.upload-box {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.upload-box__img { width: 112px; height: 112px; display: block; }
+.upload-box__mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.upload-box:hover .upload-box__mask { opacity: 1; }
+.upload-box.is-uploading { pointer-events: none; }
+.upload-box__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.upload-placeholder {
+  width: 112px;
+  height: 112px;
+  border: 2px dashed var(--border-color);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #909399;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.upload-placeholder:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.upload-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.upload-tip { margin: 0; font-size: 12px; color: var(--tea-text-3, #909399); line-height: 1.5; }
 </style>

@@ -24,6 +24,13 @@
           @click="openSpec(p)"
         >
           <div class="prod__bar"></div>
+          <img
+            v-if="p.image"
+            :src="p.image"
+            :alt="p.name"
+            class="prod__thumb"
+            loading="lazy"
+          />
           <div class="prod__main">
             <div class="prod__name font-heading">{{ p.name }}</div>
             <div v-if="p.description" class="prod__desc">{{ p.description }}</div>
@@ -206,7 +213,7 @@ async function handleAddToCart() {
   position: relative;
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 12px;
   background: var(--tea-paper-2);
   border: 1px solid var(--tea-line);
   border-radius: var(--radius);
@@ -215,6 +222,16 @@ async function handleAddToCart() {
   cursor: pointer;
   overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s;
+}
+.prod__thumb {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  align-self: center;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1px solid var(--tea-line);
+  background: var(--tea-paper);
 }
 .prod:hover {
   transform: translateY(-1px);

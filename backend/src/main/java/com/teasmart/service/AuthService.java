@@ -116,6 +116,7 @@ public class AuthService {
         vo.setPhone(user.getPhone());
         vo.setAvatar(user.getAvatar());
         vo.setRole(user.getRole());
+        vo.setCreatedAt(user.getCreatedAt());
         return vo;
     }
 }

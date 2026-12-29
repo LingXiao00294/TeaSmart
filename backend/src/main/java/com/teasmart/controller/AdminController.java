@@ -12,16 +12,16 @@ import com.teasmart.entity.Category;
 import com.teasmart.entity.Knowledge;
 import com.teasmart.entity.Order;
 import com.teasmart.entity.Product;
-import com.teasmart.entity.User;
-import com.teasmart.mapper.UserMapper;
 import com.teasmart.service.BannerService;
 import com.teasmart.service.CategoryService;
 import com.teasmart.service.DashboardService;
 import com.teasmart.service.KnowledgeService;
 import com.teasmart.service.OrderService;
 import com.teasmart.service.ProductService;
+import com.teasmart.service.UserService;
 import com.teasmart.vo.OrderVO;
 import com.teasmart.vo.ProductVO;
+import com.teasmart.vo.UserVO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -39,7 +39,7 @@ public class AdminController {
     private final BannerService bannerService;
     private final DashboardService dashboardService;
     private final KnowledgeService knowledgeService;
-    private final UserMapper userMapper;
+    private final UserService userService;
 
     public AdminController(CategoryService categoryService,
                            ProductService productService,
@@ -47,14 +47,14 @@ public class AdminController {
                            BannerService bannerService,
                            DashboardService dashboardService,
                            KnowledgeService knowledgeService,
-                           UserMapper userMapper) {
+                           UserService userService) {
         this.categoryService = categoryService;
         this.productService = productService;
         this.orderService = orderService;
         this.bannerService = bannerService;
         this.dashboardService = dashboardService;
         this.knowledgeService = knowledgeService;
-        this.userMapper = userMapper;
+        this.userService = userService;
     }
 
     // ========== Dashboard ==========
@@ -147,13 +147,10 @@ public class AdminController {
     // ========== 用户管理 ==========
 
     @GetMapping("/users")
-    public Result<Page<User>> listUsers(
+    public Result<Page<UserVO>> listUsers(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Page<User> result = userMapper.selectPage(new Page<>(page, size), null);
-        // 清除密码
-        result.getRecords().forEach(u -> u.setPassword(null));
-        return Result.ok(result);
+        return Result.ok(userService.listAdmin(page, size));
     }
 
     // ========== 轮播图管理 ==========

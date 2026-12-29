@@ -1,5 +1,7 @@
 package com.teasmart.vo;
 
+import java.time.LocalDateTime;
+
 public class UserVO {
 
     private Long id;
@@ -7,6 +9,7 @@ public class UserVO {
     private String phone;
     private String avatar;
     private String role;
+    private LocalDateTime createdAt;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -18,4 +21,6 @@ public class UserVO {
     public void setAvatar(String avatar) { this.avatar = avatar; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

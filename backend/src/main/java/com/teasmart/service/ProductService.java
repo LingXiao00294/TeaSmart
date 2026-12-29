@@ -67,6 +67,8 @@ public class ProductService {
     }
 
     public Page<Product> listAdmin(Long categoryId, String keyword, int page, int size) {
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(100, Math.max(1, size));
         LambdaQueryWrapper<Product> qw = new LambdaQueryWrapper<Product>()
                 .eq(Product::getDeleted, 0)
                 .orderByDesc(Product::getId);
@@ -76,7 +78,7 @@ public class ProductService {
         if (keyword != null && !keyword.isBlank()) {
             qw.like(Product::getName, keyword);
         }
-        return productMapper.selectPage(new Page<>(page, size), qw);
+        return productMapper.selectPage(new Page<>(safePage, safeSize), qw);
     }
 
     @Transactional

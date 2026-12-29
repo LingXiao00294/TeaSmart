@@ -4,6 +4,7 @@ import com.teasmart.common.Result;
 import com.teasmart.dto.ChatRequest;
 import com.teasmart.service.AiService;
 import com.teasmart.vo.RecommendVO;
+import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -26,7 +27,7 @@ public class AiController {
     }
 
     @PostMapping(value = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter chat(@RequestBody ChatRequest req) {
+    public SseEmitter chat(@Valid @RequestBody ChatRequest req) {
         String message = req.getMessage() == null ? "" : req.getMessage();
         List<ChatRequest.ChatMessage> history =
                 req.getHistory() == null ? List.of() : req.getHistory();

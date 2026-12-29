@@ -83,8 +83,7 @@ public class ProductService {
 
     @Transactional
     public ProductVO create(ProductDTO dto) {
-        Category cat = categoryMapper.selectById(dto.getCategoryId());
-        if (cat == null || cat.getDeleted() == 1) {
+        if (categoryMapper.selectForUpdate(dto.getCategoryId()) == null) {
             throw BusinessException.badRequest("分类不存在");
         }
 
@@ -120,8 +119,7 @@ public class ProductService {
             throw BusinessException.notFound("商品不存在");
         }
 
-        Category cat = categoryMapper.selectById(dto.getCategoryId());
-        if (cat == null || !Integer.valueOf(0).equals(cat.getDeleted())) {
+        if (categoryMapper.selectForUpdate(dto.getCategoryId()) == null) {
             throw BusinessException.badRequest("分类不存在");
         }
 

@@ -51,7 +51,7 @@ class AdminServiceHardeningTest {
         cat.setName("奶茶");
         cat.setDeleted(0);
 
-        when(categoryMapper.selectById(1L)).thenReturn(cat);
+        when(categoryMapper.selectForUpdate(1L)).thenReturn(cat);
         when(productMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(2L);
 
         assertThatThrownBy(() -> service.delete(1L))

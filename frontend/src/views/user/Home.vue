@@ -27,9 +27,7 @@
         :arrow="banners.length > 1 ? 'always' : 'never'"
       >
         <el-carousel-item v-for="b in banners" :key="b.id">
-          <div class="banner__item" :style="{ backgroundImage: `url(${b.image})` }" @click="goBanner(b.link)">
-            <span v-if="b.title" class="banner__cap">{{ b.title }}</span>
-          </div>
+          <div class="banner__item" :style="bannerBgStyle(b.image)" @click="goBanner(b.link)"></div>
         </el-carousel-item>
       </el-carousel>
     </section>
@@ -125,11 +123,23 @@ onMounted(async () => {
   recommendState.promise.then((data) => { recommends.value = data })
 })
 
+function bannerBgStyle(image) {
+  if (!image) return {}
+  const safeUrl = encodeURI(image).replace(/"/g, '\\"')
+  return { backgroundImage: `url("${safeUrl}")` }
+}
+
 function goMenu(catId) {
   router.push({ path: '/menu', query: catId ? { category: catId } : {} })
 }
 function goBanner(link) {
-  if (link) router.push(link)
+  if (!link) return
+  const target = link.trim()
+  if (/^https?:\/\//i.test(target)) {
+    window.open(target, '_blank', 'noopener,noreferrer')
+  } else if (target.startsWith('/')) {
+    router.push(target)
+  }
 }
 </script>
 
@@ -248,18 +258,7 @@ function goBanner(link) {
   height: 100%;
   background-size: cover;
   background-position: center;
-  display: flex;
-  align-items: flex-end;
-  padding: 12px 14px;
-}
-.banner__cap {
-  font-family: var(--font-heading);
-  font-size: 13px;
-  color: #f5efe0;
-  background: rgba(24, 40, 25, 0.55);
-  padding: 3px 10px;
-  border-radius: 4px;
-  letter-spacing: 1px;
+  cursor: pointer;
 }
 
 /* —— 茶类 —— */

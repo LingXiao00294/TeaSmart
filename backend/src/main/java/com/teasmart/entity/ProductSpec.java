@@ -18,4 +18,6 @@ public class ProductSpec {
     private String specName;
 
     private BigDecimal priceDiff;
+
+    private Integer deleted;
 }

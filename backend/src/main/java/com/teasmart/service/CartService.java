@@ -119,7 +119,9 @@ public class CartService {
         if (specIds.isEmpty()) return;
 
         List<ProductSpec> specs = productSpecMapper.selectList(
-                new LambdaQueryWrapper<ProductSpec>().eq(ProductSpec::getProductId, productId));
+                new LambdaQueryWrapper<ProductSpec>()
+                        .eq(ProductSpec::getProductId, productId)
+                        .eq(ProductSpec::getDeleted, 0));
         Set<Long> validIds = specs.stream().map(ProductSpec::getId).collect(Collectors.toSet());
 
         for (Long specId : specIds) {

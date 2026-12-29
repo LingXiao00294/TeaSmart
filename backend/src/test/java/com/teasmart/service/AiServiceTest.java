@@ -17,24 +17,31 @@ import static org.mockito.Mockito.mock;
 class AiServiceTest {
 
     @Test
-    @DisplayName("AiConfig 忽略空白 baseUrl 与 model 覆盖并保持正数 maxTokens")
-    void aiConfigIgnoresBlankOverrides() {
+    @DisplayName("AiConfig 默认指向 DeepSeek API，忽略空白覆盖并规范化末尾斜杠")
+    void aiConfigDefaultsToDeepSeekAndNormalizesBaseUrl() {
         AiConfig config = new AiConfig();
-        String defaultUrl = config.getBaseUrl();
-        String defaultModel = config.getModel();
+        assertThat(config.getBaseUrl()).isEqualTo("https://api.deepseek.com");
+        assertThat(config.getModel()).isEqualTo("deepseek-chat");
+        assertThat(config.getMaxTokens()).isEqualTo(1000);
 
         config.setBaseUrl("");
         config.setBaseUrl("   ");
         config.setBaseUrl(null);
+        config.setBaseUrl("///");
         config.setModel("");
         config.setModel("   ");
         config.setModel(null);
         config.setMaxTokens(0);
         config.setMaxTokens(-100);
 
-        assertThat(config.getBaseUrl()).isEqualTo(defaultUrl);
-        assertThat(config.getModel()).isEqualTo(defaultModel);
+        assertThat(config.getBaseUrl()).isEqualTo("https://api.deepseek.com");
+        assertThat(config.getModel()).isEqualTo("deepseek-chat");
         assertThat(config.getMaxTokens()).isEqualTo(1000);
+
+        config.setBaseUrl(" https://api.deepseek.com/v1/// ");
+        assertThat(config.getBaseUrl()).isEqualTo("https://api.deepseek.com/v1");
+        assertThat(config.getBaseUrl() + "/chat/completions")
+                .isEqualTo("https://api.deepseek.com/v1/chat/completions");
     }
 
     @Test

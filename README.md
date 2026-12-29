@@ -2,7 +2,7 @@
 
 > 一个面向茶饮场景的点单平台：用户端下单 + 管理后台运营 + AI 智能推荐与客服。
 >
-> 后端基于 **Spring Boot 3 + MyBatis-Plus + PostgreSQL**，前端基于 **Vue 3 + Vite + Element Plus**，AI 能力接入**阿里云 DashScope（通义千问）**。
+> 后端基于 **Spring Boot 3 + MyBatis-Plus + PostgreSQL**，前端基于 **Vue 3 + Vite + Element Plus**，AI 能力接入 **DeepSeek API**。
 
 ---
 
@@ -32,7 +32,7 @@
 | 后端 | Java 17、Spring Boot 3.3.5、Spring Security、MyBatis-Plus 3.5.7、Flyway、JWT（jjwt 0.12.6）、OkHttp 4 |
 | 数据库 | PostgreSQL 15 |
 | 前端 | Vue 3、Vue Router、Pinia、Element Plus、Axios、Vite 8 |
-| AI | 阿里云 DashScope（OpenAI 兼容模式，默认模型 `qwen-turbo`） |
+| AI | DeepSeek API（OpenAI 兼容模式，默认模型 `deepseek-chat`） |
 | 部署 | Docker、Docker Compose、Nginx |
 
 ---
@@ -114,9 +114,9 @@ bun run dev
 | `DB_PASSWORD` | PostgreSQL 密码 | `teasmart` |
 | `JWT_SECRET` | JWT 签名密钥（`prod` Profile 必填且至少 32 字节，否则拒绝启动） | — |
 | `ADMIN_INIT_PASSWORD` | 可选，首次启动时替换默认管理员密码（至少 6 位） | — |
-| `AI_API_KEY` | DashScope API Key（留空则 AI 功能降级） | — |
-| `AI_BASE_URL` | AI 接口地址 | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
-| `AI_MODEL` | 模型名 | `qwen-turbo` |
+| `AI_API_KEY` | DeepSeek API Key（留空则 AI 功能降级） | — |
+| `AI_BASE_URL` | AI 接口地址 | `https://api.deepseek.com` |
+| `AI_MODEL` | 模型名 | `deepseek-chat` |
 
 > 未配置 `AI_API_KEY` 时：推荐接口返回内置 mock 数据，聊天接口会提示「AI 未配置」，系统其余功能不受影响。
 >
@@ -213,7 +213,7 @@ TeaSmart/
 - **AI 客服**：`/api/ai/chat` 采用 **SSE 流式**输出，逐 token 推送；该接口直接返回事件流，不使用 `Result<T>` 包装。
 - **知识库增强**：管理后台维护的领域语料会作为 system prompt 注入，让 AI 回答更贴合本店商品。
 
-> AI 走 **OkHttp** 直连 DashScope；聊天接口在 Nginx 下已配置 `proxy_buffering off` 以支持流式。
+> AI 走 **OkHttp** 直连 DeepSeek API；聊天接口在 Nginx 下已配置 `proxy_buffering off` 以支持流式。
 
 ---
 

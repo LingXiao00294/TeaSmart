@@ -13,7 +13,9 @@ public class Knowledge {
     private String category;
     private Integer sortOrder;
     private Integer status;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
 
     public Long getId() { return id; }

@@ -2,6 +2,7 @@ package com.teasmart.controller;
 
 import com.teasmart.common.Result;
 import com.teasmart.dto.CartDTO;
+import com.teasmart.dto.CartUpdateDTO;
 import com.teasmart.service.CartService;
 import com.teasmart.vo.CartItemVO;
 import jakarta.validation.Valid;
@@ -35,7 +36,7 @@ public class CartController {
     @PutMapping("/{id}")
     public Result<Void> updateQuantity(Authentication auth,
                                         @PathVariable Long id,
-                                        @RequestBody CartDTO dto) {
+                                        @Valid @RequestBody CartUpdateDTO dto) {
         Long userId = (Long) auth.getPrincipal();
         cartService.updateQuantity(id, userId, dto.getQuantity());
         return Result.ok();

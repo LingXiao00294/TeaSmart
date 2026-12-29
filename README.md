@@ -32,7 +32,7 @@
 | 后端 | Java 17、Spring Boot 3.3.5、Spring Security、MyBatis-Plus 3.5.7、Flyway、JWT（jjwt 0.12.6）、OkHttp 4 |
 | 数据库 | PostgreSQL 15 |
 | 前端 | Vue 3、Vue Router、Pinia、Element Plus、Axios、Vite 8 |
-| AI | DeepSeek API（OpenAI 兼容模式，默认模型 `deepseek-chat`） |
+| AI | DeepSeek Responses API（仅支持 `deepseek-flash` 默认 / `deepseek-v4-pro`） |
 | 部署 | Docker、Docker Compose、Nginx |
 
 ---
@@ -116,7 +116,7 @@ bun run dev
 | `ADMIN_INIT_PASSWORD` | 可选，首次启动时替换默认管理员密码（至少 6 位） | — |
 | `AI_API_KEY` | DeepSeek API Key（留空则 AI 功能降级） | — |
 | `AI_BASE_URL` | AI 接口地址 | `https://api.deepseek.com` |
-| `AI_MODEL` | 模型名 | `deepseek-chat` |
+| `AI_MODEL` | 模型名（仅支持 `deepseek-flash` / `deepseek-v4-pro`） | `deepseek-flash` |
 
 > 未配置 `AI_API_KEY` 时：推荐接口返回内置 mock 数据，聊天接口会提示「AI 未配置」，系统其余功能不受影响。
 >
@@ -213,7 +213,7 @@ TeaSmart/
 - **AI 客服**：`/api/ai/chat` 采用 **SSE 流式**输出，逐 token 推送；该接口直接返回事件流，不使用 `Result<T>` 包装。
 - **知识库增强**：管理后台维护的领域语料会作为 system prompt 注入，让 AI 回答更贴合本店商品。
 
-> AI 走 **OkHttp** 直连 DeepSeek API；聊天接口在 Nginx 下已配置 `proxy_buffering off` 以支持流式。
+> AI 走 **OkHttp** 直连 DeepSeek Responses API（`/responses`）；聊天接口在 Nginx 下已配置 `proxy_buffering off` 以支持流式。
 
 ---
 

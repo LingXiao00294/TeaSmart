@@ -105,13 +105,12 @@ public class AiService {
 
             Map<String, Object> bodyMap = new HashMap<>();
             bodyMap.put("model", aiConfig.getModel());
-            bodyMap.put("max_tokens", aiConfig.getMaxTokens());
-            bodyMap.put("messages", List.of(
-                    Map.of("role", "system", "content", systemPrompt),
-                    Map.of("role", "user", "content", prompt)));
+            bodyMap.put("instructions", systemPrompt);
+            bodyMap.put("input", prompt);
+            bodyMap.put("max_output_tokens", aiConfig.getMaxTokens());
 
             Request request = new Request.Builder()
-                    .url(aiConfig.getBaseUrl() + "/chat/completions")
+                    .url(aiConfig.getBaseUrl() + "/responses")
                     .addHeader("Authorization", "Bearer " + aiConfig.getApiKey())
                     .post(RequestBody.create(objectMapper.writeValueAsString(bodyMap), JSON_MEDIA))
                     .build();
@@ -184,8 +183,7 @@ public class AiService {
 
             String chatSystemPrompt = "你是茶小智饮品店的智能点单助手。你可以推荐饮品、回答关于饮品的问题、介绍口味特点。回答要简洁友好，控制在200字以内。" + knowledge;
 
-            List<Map<String, String>> messages = new ArrayList<>();
-            messages.add(Map.of("role", "system", "content", chatSystemPrompt));
+            List<Map<String, String>> input = new ArrayList<>();
             // 追加历史多轮：仅接受 user/assistant，过滤空内容与 null 元素；按最近 MAX_HISTORY 条截断并限制单条长度
             if (history != null) {
                 int from = Math.max(0, history.size() - MAX_HISTORY);
@@ -199,19 +197,20 @@ public class AiService {
                     if (content.length() > MAX_HISTORY_CONTENT_LENGTH) {
                         content = content.substring(0, MAX_HISTORY_CONTENT_LENGTH);
                     }
-                    messages.add(Map.of("role", role, "content", content));
+                    input.add(Map.of("role", role, "content", content));
                 }
             }
-            messages.add(Map.of("role", "user", "content", message));
+            input.add(Map.of("role", "user", "content", message));
 
             Map<String, Object> bodyMap = new HashMap<>();
             bodyMap.put("model", aiConfig.getModel());
-            bodyMap.put("max_tokens", aiConfig.getMaxTokens());
+            bodyMap.put("instructions", chatSystemPrompt);
+            bodyMap.put("input", input);
+            bodyMap.put("max_output_tokens", aiConfig.getMaxTokens());
             bodyMap.put("stream", true);
-            bodyMap.put("messages", messages);
 
             Request request = new Request.Builder()
-                    .url(aiConfig.getBaseUrl() + "/chat/completions")
+                    .url(aiConfig.getBaseUrl() + "/responses")
                     .addHeader("Authorization", "Bearer " + aiConfig.getApiKey())
                     .post(RequestBody.create(objectMapper.writeValueAsString(bodyMap), JSON_MEDIA))
                     .build();
@@ -233,38 +232,10 @@ public class AiService {
 
                 try (var reader = new BufferedReader(
                         new InputStreamReader(response.body().byteStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while (!cancelled.get() && (line = reader.readLine()) != null) {
-                        if (!line.startsWith("data: ")) {
-                            continue;
-                        }
-                        String data = line.substring(6).trim();
-                        if ("[DONE]".equals(data)) {
-                            break;
-                        }
-
-                        String content;
-                        try {
-                            JsonNode root = objectMapper.readTree(data);
-                            content = root.path("choices").path(0)
-                                    .path("delta").path("content").asText("");
-                        } catch (JsonProcessingException parseEx) {
-                            log.debug("忽略无法解析的 AI SSE 分片: {}", parseEx.getMessage());
-                            continue;
-                        }
-
-                        if (!content.isEmpty()) {
-                            try {
-                                emitter.send(SseEmitter.event().data(content));
-                                dataSent = true;
-                            } catch (IOException sendEx) {
-                                // 客户端断连时立即取消上游请求并退出读取循环
-                                cancelled.set(true);
-                                call.cancel();
-                                log.debug("SSE 客户端已断开连接，终止上游 AI 流: {}", sendEx.getMessage());
-                                return;
-                            }
-                        }
+                    StreamResult streamResult = consumeResponsesStream(reader, emitter, cancelled, call::cancel);
+                    dataSent = streamResult.dataSent;
+                    if (streamResult.errorSent || cancelled.get()) {
+                        return;
                     }
                 }
             }
@@ -290,6 +261,130 @@ public class AiService {
         }
     }
 
+    static final class StreamResult {
+        boolean dataSent;
+        boolean errorSent;
+    }
+
+    StreamResult consumeResponsesStream(BufferedReader reader,
+                                        SseEmitter emitter,
+                                        AtomicBoolean cancelled,
+                                        Runnable cancelUpstream) throws IOException {
+        StreamResult result = new StreamResult();
+        String currentEvent = "";
+        String line;
+        while (!cancelled.get() && (line = reader.readLine()) != null) {
+            if (line.endsWith("\r")) {
+                line = line.substring(0, line.length() - 1);
+            }
+            if (line.isEmpty()) {
+                currentEvent = "";
+                continue;
+            }
+            if (line.startsWith("event:")) {
+                String ev = line.substring(6);
+                if (ev.startsWith(" ")) {
+                    ev = ev.substring(1);
+                }
+                currentEvent = ev.trim();
+                continue;
+            }
+            if (!line.startsWith("data:")) {
+                continue;
+            }
+            String data = line.substring(5);
+            if (data.startsWith(" ")) {
+                data = data.substring(1);
+            }
+            data = data.trim();
+            if (data.isEmpty()) {
+                continue;
+            }
+            if ("[DONE]".equals(data)) {
+                break;
+            }
+
+            JsonNode root;
+            try {
+                root = objectMapper.readTree(data);
+            } catch (JsonProcessingException parseEx) {
+                log.debug("忽略无法解析的 AI SSE 分片: {}", parseEx.getMessage());
+                continue;
+            }
+
+            String eventType = root.path("type").asText("");
+            if (eventType.isBlank()) {
+                eventType = currentEvent;
+            }
+
+            if ("response.output_text.delta".equals(eventType)) {
+                String delta = root.path("delta").asText("");
+                if (!delta.isEmpty()) {
+                    try {
+                        emitter.send(SseEmitter.event().data(delta));
+                        result.dataSent = true;
+                    } catch (IOException sendEx) {
+                        // 客户端断连时立即取消上游请求并退出读取循环
+                        cancelled.set(true);
+                        if (cancelUpstream != null) {
+                            cancelUpstream.run();
+                        }
+                        log.debug("SSE 客户端已断开连接，终止上游 AI 流: {}", sendEx.getMessage());
+                        return result;
+                    }
+                }
+            } else if ("response.completed".equals(eventType) || "response.incomplete".equals(eventType)) {
+                break;
+            } else if ("response.failed".equals(eventType) || "error".equals(eventType)) {
+                String errMsg = extractErrorMessage(root);
+                log.warn("DeepSeek Responses 流式返回错误事件 ({}): {}", eventType, errMsg);
+                if (!result.dataSent && !cancelled.get()) {
+                    sendSseErrorAndComplete(emitter, "AI 服务返回错误: " + errMsg);
+                    result.errorSent = true;
+                    return result;
+                }
+                break;
+            }
+            // 忽略 response.reasoning_text.delta 及其他生命周期事件
+        }
+        return result;
+    }
+
+    private String extractErrorMessage(JsonNode root) {
+        String msg = root.path("response").path("error").path("message").asText("");
+        if (!msg.isBlank()) return msg;
+        msg = root.path("error").path("message").asText("");
+        if (!msg.isBlank()) return msg;
+        msg = root.path("message").asText("");
+        if (!msg.isBlank()) return msg;
+        return "未知错误";
+    }
+
+    private String extractOutputText(JsonNode root) {
+        StringBuilder sb = new StringBuilder();
+        JsonNode output = root.path("output");
+        if (output.isArray()) {
+            for (JsonNode item : output) {
+                if (!"message".equals(item.path("type").asText())) {
+                    continue;
+                }
+                JsonNode content = item.path("content");
+                if (content.isArray()) {
+                    for (JsonNode part : content) {
+                        if ("output_text".equals(part.path("type").asText())) {
+                            sb.append(part.path("text").asText(""));
+                        }
+                    }
+                }
+            }
+        }
+        String extracted = sb.toString();
+        if (!extracted.isBlank()) {
+            return extracted;
+        }
+        return root.path("output_text").asText("");
+    }
+
     private void sendSseErrorAndComplete(SseEmitter emitter, String message) {
         try {
             emitter.send(SseEmitter.event().name("error").data(message));
@@ -303,10 +398,10 @@ public class AiService {
     List<RecommendVO> parseRecommendResponse(String response, List<Product> products) {
         try {
             JsonNode root = objectMapper.readTree(response);
-            String content = root.path("choices").path(0).path("message").path("content").asText();
+            String content = extractOutputText(root);
 
             if (content.isBlank()) {
-                log.warn("AI推荐content为空，可能是推理模型token不足");
+                log.warn("AI推荐output_text为空，可能是推理模型token不足");
                 return mockRecommend(products);
             }
 

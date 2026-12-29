@@ -98,6 +98,8 @@ const input = ref('')
 const loading = ref(false)
 const thinking = ref(false)   // 等待 AI 首字，独立于 loading
 const messages = ref([])
+// 展示记录保留在页面上，只有完整的最近 5 轮问答发送给后端。
+let history = []
 const bodyRef = ref()
 
 // FAB 定位（fixed 的 left/top，px）与贴边方向
@@ -254,6 +256,7 @@ watch(
     abortCtrl?.abort()
     abortCtrl = null
     messages.value = []
+    history = []
     input.value = ''
     loading.value = false
     thinking.value = false
@@ -265,22 +268,14 @@ async function sendMessage() {
   const text = input.value.trim()
   if (!text || loading.value) return
 
-  // 历史多轮上下文：已有消息转为 user/assistant；排除占位/错误气泡，避免污染上下文。
-  // 截断统一由后端 MAX_HISTORY 负责（单一来源），前端发全量历史。
-  const history = messages.value
-    .filter((m) => m.content && m.content.trim() && !m.placeholder)
-    .map((m) => ({
-      role: m.role === 'ai' ? 'assistant' : 'user',
-      content: m.content,
-    }))
-
   messages.value.push({ role: 'user', content: text })
   input.value = ''
   loading.value = true
   thinking.value = true
   scrollToBottom()
 
-  abortCtrl = new AbortController()
+  const controller = new AbortController()
+  abortCtrl = controller
   let aiContent = ''
   let aiMsgIndex = -1
   let renderedAiContent = ''
@@ -288,7 +283,7 @@ async function sendMessage() {
 
   const applyAiContent = () => {
     renderFrame = 0
-    if (aiMsgIndex < 0 || renderedAiContent === aiContent) return
+    if (controller.signal.aborted || aiMsgIndex < 0 || renderedAiContent === aiContent) return
     messages.value[aiMsgIndex].content = aiContent
     renderedAiContent = aiContent
     scrollToBottom()
@@ -315,7 +310,7 @@ async function sendMessage() {
         'Authorization': `Bearer ${userStore.token}`,
       },
       body: JSON.stringify({ message: text, history }),
-      signal: abortCtrl.signal,
+      signal: controller.signal,
     })
 
     // 鉴权失败：401 走与 axios 拦截器一致的登出+跳登录后直接返回（finally 复位状态），
@@ -333,6 +328,7 @@ async function sendMessage() {
     let buffer = ''            // 跨 chunk 的不完整行
     let currentEvent = 'message'
     let errorDisplayed = false
+    let doneReceived = false
     const pendingData = []     // 当前 SSE 事件内累积的 data: 行（事件由空行结束，多行用 \n 拼接）
 
     const flushEvent = () => {
@@ -341,11 +337,15 @@ async function sendMessage() {
       if (pendingData.length === 0) return
       const data = pendingData.join('\n')
       pendingData.length = 0
-      if (!data || data === '[DONE]') return
+      if (data === '[DONE]') {
+        doneReceived = true
+        return
+      }
+      if (!data || doneReceived || errorDisplayed || controller.signal.aborted) return
       if (eventName === 'error') {
         flushAiRender()
         thinking.value = false
-        messages.value.push({ role: 'ai', content: data, placeholder: true })
+        messages.value.push({ role: 'ai', content: data })
         errorDisplayed = true
         scrollToBottom()
         return
@@ -393,24 +393,21 @@ async function sendMessage() {
     flushEvent()                              // flush 未以空行收尾的最后一个事件
     flushAiRender()                           // 确保结束前渲染最后一批已合并 token
 
-    // 如果没有收到任何内容且未展示后端错误，显示提示（标记占位，不计入下一轮上下文）
-    if (!aiContent && !errorDisplayed) {
-      messages.value.push({ role: 'ai', content: '小智暂歇，稍后再来', placeholder: true })
-    }
+    if (controller.signal.aborted || errorDisplayed) return
+    if (!doneReceived || !aiContent.trim()) throw new Error('未收到完整回答')
+    history = [...history, { role: 'user', content: text }, { role: 'assistant', content: aiContent }].slice(-10)
   } catch (e) {
-    if (e?.name === 'AbortError') return   // 主动中止（卸载），不计为错误
+    if (controller.signal.aborted) return
     flushAiRender()
-    // 只有当前消息为空时才显示错误（标记占位）
-    const lastMsg = messages.value[messages.value.length - 1]
-    if (!lastMsg || lastMsg.role !== 'ai' || !lastMsg.content) {
-      messages.value.push({ role: 'ai', content: '小智暂歇，稍后再来', placeholder: true })
-    }
+    messages.value.push({ role: 'ai', content: aiContent ? '回答未完成，请重试。' : '小智暂歇，稍后再来' })
   } finally {
     flushAiRender()
-    loading.value = false
-    thinking.value = false
-    abortCtrl = null
-    scrollToBottom()
+    if (abortCtrl === controller) {
+      loading.value = false
+      thinking.value = false
+      abortCtrl = null
+      scrollToBottom()
+    }
   }
 }
 

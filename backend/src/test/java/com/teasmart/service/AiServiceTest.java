@@ -7,6 +7,8 @@ import com.teasmart.mapper.ProductMapper;
 import com.teasmart.vo.RecommendVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.BufferedReader;
@@ -202,6 +204,27 @@ class AiServiceTest {
         verify(emitter, times(2)).send(any(SseEmitter.SseEventBuilder.class));
         verify(emitter).complete();
 
+        service.shutdown();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"response.failed", "error", "response.incomplete", "EOF", "[DONE]"})
+    void partialResponseWithoutCompletionReportsError(String terminal) throws Exception {
+        AiService service = new AiService(new AiConfig(), mock(ProductMapper.class),
+                mock(KnowledgeService.class), new ObjectMapper());
+        String stream = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"部分文字\"}\n\n"
+                + switch (terminal) {
+                    case "EOF" -> "";
+                    case "[DONE]" -> "data: [DONE]\n\n";
+                    default -> "data: {\"type\":\"" + terminal + "\"}\n\n";
+                };
+        SseEmitter emitter = mock(SseEmitter.class);
+        AiService.StreamResult result = service.consumeResponsesStream(
+                new BufferedReader(new StringReader(stream)), emitter, new AtomicBoolean(), () -> {});
+        assertThat(result.dataSent).isTrue();
+        assertThat(result.errorSent).isTrue();
+        verify(emitter, times(3)).send(any(SseEmitter.SseEventBuilder.class));
+        verify(emitter).complete();
         service.shutdown();
     }
 

@@ -1,6 +1,7 @@
 package com.teasmart.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.teasmart.common.BusinessException;
 import com.teasmart.dto.ProductDTO;
@@ -16,6 +17,7 @@ import com.teasmart.vo.SpecVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -89,7 +91,8 @@ public class ProductService {
                 ps.setProductId(product.getId());
                 ps.setSpecType(spec.getSpecType());
                 ps.setSpecName(spec.getSpecName());
-                ps.setPriceDiff(spec.getPriceDiff());
+                ps.setPriceDiff(spec.getPriceDiff() != null ? spec.getPriceDiff() : BigDecimal.ZERO);
+                ps.setDeleted(0);
                 productSpecMapper.insert(ps);
             }
         }
@@ -112,17 +115,44 @@ public class ProductService {
         product.setStatus(dto.getStatus());
         productMapper.updateById(product);
 
-        // 删除旧规格，插入新规格
-        productSpecMapper.delete(
-                new LambdaQueryWrapper<ProductSpec>().eq(ProductSpec::getProductId, id));
+        // 按 ID 增量更新规格，被移除的规格软删除以保护购物车外键引用
         if (dto.getSpecs() != null) {
+            List<ProductSpec> existingSpecs = productSpecMapper.selectList(
+                    new LambdaQueryWrapper<ProductSpec>()
+                            .eq(ProductSpec::getProductId, id)
+                            .eq(ProductSpec::getDeleted, 0));
+            Map<Long, ProductSpec> existingMap = existingSpecs.stream()
+                    .collect(Collectors.toMap(ProductSpec::getId, s -> s));
+            Set<Long> keptIds = new HashSet<>();
+
             for (SpecDTO spec : dto.getSpecs()) {
-                ProductSpec ps = new ProductSpec();
-                ps.setProductId(id);
-                ps.setSpecType(spec.getSpecType());
-                ps.setSpecName(spec.getSpecName());
-                ps.setPriceDiff(spec.getPriceDiff());
-                productSpecMapper.insert(ps);
+                BigDecimal priceDiff = spec.getPriceDiff() != null ? spec.getPriceDiff() : BigDecimal.ZERO;
+                if (spec.getId() != null && existingMap.containsKey(spec.getId())) {
+                    ProductSpec existing = existingMap.get(spec.getId());
+                    existing.setSpecType(spec.getSpecType());
+                    existing.setSpecName(spec.getSpecName());
+                    existing.setPriceDiff(priceDiff);
+                    productSpecMapper.updateById(existing);
+                    keptIds.add(existing.getId());
+                } else {
+                    ProductSpec ps = new ProductSpec();
+                    ps.setProductId(id);
+                    ps.setSpecType(spec.getSpecType());
+                    ps.setSpecName(spec.getSpecName());
+                    ps.setPriceDiff(priceDiff);
+                    ps.setDeleted(0);
+                    productSpecMapper.insert(ps);
+                }
+            }
+
+            List<Long> removedIds = existingSpecs.stream()
+                    .map(ProductSpec::getId)
+                    .filter(specId -> !keptIds.contains(specId))
+                    .collect(Collectors.toList());
+            if (!removedIds.isEmpty()) {
+                productSpecMapper.update(null, new LambdaUpdateWrapper<ProductSpec>()
+                        .in(ProductSpec::getId, removedIds)
+                        .set(ProductSpec::getDeleted, 1));
             }
         }
 
@@ -160,10 +190,13 @@ public class ProductService {
 
         List<ProductSpec> specs = productSpecMapper.selectList(
                 new LambdaQueryWrapper<ProductSpec>()
-                        .eq(ProductSpec::getProductId, p.getId()));
+                        .eq(ProductSpec::getProductId, p.getId())
+                        .eq(ProductSpec::getDeleted, 0)
+                        .orderByAsc(ProductSpec::getId));
         Map<String, List<SpecVO>> grouped = specs.stream()
                 .collect(Collectors.groupingBy(
                         ProductSpec::getSpecType,
+                        LinkedHashMap::new,
                         Collectors.mapping(this::toSpecVO, Collectors.toList())));
         vo.setSpecs(grouped);
 

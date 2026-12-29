@@ -1,7 +1,12 @@
 package com.teasmart.dto;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -12,17 +17,23 @@ public class ProductDTO {
     private Long categoryId;
 
     @NotBlank(message = "商品名不能为空")
+    @Size(max = 100, message = "商品名长度不能超过100")
     private String name;
 
     private String description;
 
+    @Size(max = 255, message = "图片路径长度不能超过255")
     private String image;
 
     @NotNull(message = "价格不能为空")
+    @DecimalMin(value = "0.00", message = "价格不能为负数")
     private BigDecimal price;
 
+    @Min(value = 0, message = "状态无效")
+    @Max(value = 1, message = "状态无效")
     private Integer status = 1;
 
+    @Valid
     private List<SpecDTO> specs;
 
     public Long getCategoryId() { return categoryId; }

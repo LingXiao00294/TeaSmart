@@ -140,7 +140,7 @@ public class AdminController {
 
     @PutMapping("/orders/{id}/status")
     public Result<OrderVO> updateOrderStatus(@PathVariable Long id,
-                                              @RequestBody OrderStatusDTO dto) {
+                                             @Valid @RequestBody OrderStatusDTO dto) {
         return Result.ok(orderService.updateStatus(id, dto.getStatus()));
     }
 

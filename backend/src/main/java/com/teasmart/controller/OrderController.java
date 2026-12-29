@@ -4,6 +4,7 @@ import com.teasmart.common.Result;
 import com.teasmart.dto.OrderDTO;
 import com.teasmart.service.OrderService;
 import com.teasmart.vo.OrderVO;
+import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,7 +21,7 @@ public class OrderController {
     }
 
     @PostMapping
-    public Result<OrderVO> create(Authentication auth, @RequestBody(required = false) OrderDTO dto) {
+    public Result<OrderVO> create(Authentication auth, @Valid @RequestBody(required = false) OrderDTO dto) {
         Long userId = (Long) auth.getPrincipal();
         String remark = dto != null ? dto.getRemark() : null;
         return Result.ok(orderService.create(userId, remark));

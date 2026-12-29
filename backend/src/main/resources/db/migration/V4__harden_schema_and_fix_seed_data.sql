@@ -5,3 +5,8 @@ ALTER TABLE product_spec ADD COLUMN deleted SMALLINT NOT NULL DEFAULT 0;
 
 -- B-10: 用户令牌版本号，用于改密等敏感操作后立即吊销旧 JWT
 ALTER TABLE app_user ADD COLUMN token_version INT NOT NULL DEFAULT 0;
+
+-- I-02: 下线 V2 种子数据中指向不存在文件的示例轮播图
+UPDATE banner
+SET status = 0, deleted = 1
+WHERE image IN ('/uploads/banner1.jpg', '/uploads/banner2.jpg', '/uploads/banner3.jpg');

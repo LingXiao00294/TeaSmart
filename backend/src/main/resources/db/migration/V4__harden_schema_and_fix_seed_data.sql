@@ -21,12 +21,32 @@ DELETE FROM cart_item WHERE quantity <= 0;
 ALTER TABLE cart_item ADD CONSTRAINT chk_cart_item_quantity CHECK (quantity > 0);
 
 -- B-02 & B-11: 订单与订单明细数量和金额非负约束
-ALTER TABLE order_item ADD CONSTRAINT chk_order_item_qty_price CHECK (quantity > 0 AND price >= 0);
-ALTER TABLE tea_order ADD CONSTRAINT chk_tea_order_total_amount CHECK (total_amount >= 0);
+ALTER TABLE order_item ADD CONSTRAINT chk_order_item_qty_price CHECK (quantity > 0 AND price >= 0) NOT VALID;
+ALTER TABLE tea_order ADD CONSTRAINT chk_tea_order_total_amount CHECK (total_amount >= 0) NOT VALID;
 
 -- B-11: 商品价格与规格加价非负约束
-ALTER TABLE product ADD CONSTRAINT chk_product_price CHECK (price >= 0);
-ALTER TABLE product_spec ADD CONSTRAINT chk_product_spec_price_diff CHECK (price_diff >= 0);
+ALTER TABLE product ADD CONSTRAINT chk_product_price CHECK (price >= 0) NOT VALID;
+ALTER TABLE product_spec ADD CONSTRAINT chk_product_spec_price_diff CHECK (price_diff >= 0) NOT VALID;
+
+-- 新写入立即受约束。逐项验证存量，保留异常交易供人工核账。
+DO $$
+DECLARE
+    item RECORD;
+BEGIN
+    FOR item IN SELECT * FROM (VALUES
+        ('order_item', 'chk_order_item_qty_price'),
+        ('tea_order', 'chk_tea_order_total_amount'),
+        ('product', 'chk_product_price'),
+        ('product_spec', 'chk_product_spec_price_diff')
+    ) AS checks(table_name, constraint_name)
+    LOOP
+        BEGIN
+            EXECUTE format('ALTER TABLE %I VALIDATE CONSTRAINT %I', item.table_name, item.constraint_name);
+        EXCEPTION WHEN check_violation THEN
+            RAISE WARNING '表 % 存在异常历史数据，约束 % 未验证，请核查并修复', item.table_name, item.constraint_name;
+        END;
+    END LOOP;
+END $$;
 
 -- N-05: 仅在仍为 V3 原始文本时修正知识库预置促销文案，避免承诺未实现的折扣或错误标价
 UPDATE knowledge

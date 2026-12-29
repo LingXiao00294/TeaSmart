@@ -65,7 +65,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Close } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { handleUnauthorized } from '@/utils/request'
@@ -246,6 +246,20 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
   abortCtrl?.abort()   // 组件卸载（如登出）时中止在途的流式请求
 })
+
+// 纵深防御：token 变化（登出或切换账号）时中止在途请求并清空会话状态，避免跨账号串话
+watch(
+  () => userStore.token,
+  () => {
+    abortCtrl?.abort()
+    abortCtrl = null
+    messages.value = []
+    input.value = ''
+    loading.value = false
+    thinking.value = false
+    visible.value = false
+  }
+)
 
 async function sendMessage() {
   const text = input.value.trim()

@@ -19,3 +19,7 @@ CREATE INDEX idx_order_paid_at ON tea_order(paid_at);
 -- B-02: 清理非法购物车数量并增加正数约束
 DELETE FROM cart_item WHERE quantity <= 0;
 ALTER TABLE cart_item ADD CONSTRAINT chk_cart_item_quantity CHECK (quantity > 0);
+
+-- B-02 & B-11: 订单与订单明细数量和金额非负约束
+ALTER TABLE order_item ADD CONSTRAINT chk_order_item_qty_price CHECK (quantity > 0 AND price >= 0);
+ALTER TABLE tea_order ADD CONSTRAINT chk_tea_order_total_amount CHECK (total_amount >= 0);

@@ -1,6 +1,10 @@
 package com.teasmart.dto;
 
+import jakarta.validation.constraints.NotNull;
+
 public class OrderStatusDTO {
+
+    @NotNull(message = "状态不能为空")
     private Integer status;
 
     public Integer getStatus() { return status; }

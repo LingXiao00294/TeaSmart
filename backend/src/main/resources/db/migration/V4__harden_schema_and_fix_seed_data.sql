@@ -27,3 +27,16 @@ ALTER TABLE tea_order ADD CONSTRAINT chk_tea_order_total_amount CHECK (total_amo
 -- B-11: 商品价格与规格加价非负约束
 ALTER TABLE product ADD CONSTRAINT chk_product_price CHECK (price >= 0);
 ALTER TABLE product_spec ADD CONSTRAINT chk_product_spec_price_diff CHECK (price_diff >= 0);
+
+-- N-05: 仅在仍为 V3 原始文本时修正知识库预置促销文案，避免承诺未实现的折扣或错误标价
+UPDATE knowledge
+SET content = '欢迎注册成为茶小智会员，具体优惠活动请以门店及点单页实际展示为准。',
+    updated_at = now()
+WHERE title = '会员优惠'
+  AND content = '注册即享首单 9 折优惠，累计消费满 100 元升级银卡会员享 8.5 折。';
+
+UPDATE knowledge
+SET content = '生椰拿铁（¥11起）选用椰乳搭配浓缩咖啡，丝滑细腻，欢迎品尝。',
+    updated_at = now()
+WHERE title = '新品推荐'
+  AND content = '生椰拿铁限时特价 ¥9.9，活动截止本月底。';

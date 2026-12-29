@@ -4,7 +4,7 @@
       <div class="auth__brand">
         <div class="seal seal--lg auth__seal">茶</div>
         <div class="auth__wordmark font-display">TeaSmart</div>
-        <div class="auth__cn font-heading">茶 · 智</div>
+        <div class="auth__cn font-heading">茶小智</div>
       </div>
       <p class="auth__poem">结缘茶席，开启茶艺之旅</p>
 
@@ -18,10 +18,10 @@
           <el-input v-model="form.password" type="password" placeholder="密码" :prefix-icon="Lock" show-password />
         </el-form-item>
         <el-form-item prop="phone">
-          <el-input v-model="form.phone" placeholder="手机号（选填）" :prefix-icon="Phone" />
+          <el-input v-model="form.phone" maxlength="20" placeholder="手机号（选填）" :prefix-icon="Phone" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" class="auth__btn" :loading="loading" @click="handleRegister">注 册</el-button>
+          <el-button type="primary" native-type="submit" class="auth__btn" :loading="loading">注 册</el-button>
         </el-form-item>
       </el-form>
 
@@ -35,7 +35,7 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import request from '@/utils/request'
+import { register } from '@/api'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Phone } from '@element-plus/icons-vue'
 
@@ -48,14 +48,15 @@ const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' },
              { min: 2, max: 50, message: '长度2-50', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' },
-             { min: 6, message: '密码至少6位', trigger: 'blur' }],
+             { min: 6, max: 100, message: '密码长度6-100位', trigger: 'blur' }],
 }
 
 async function handleRegister() {
-  await formRef.value.validate()
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) return
   loading.value = true
   try {
-    await request.post('/auth/register', form)
+    await register(form)
     ElMessage.success('注册成功，请登录')
     router.push('/login')
   } catch (e) {

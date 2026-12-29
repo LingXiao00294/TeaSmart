@@ -29,7 +29,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import request from '@/utils/request'
+import { adminGetUsers } from '@/api'
 import { ElMessage } from 'element-plus'
 
 const list = ref([])
@@ -40,7 +40,7 @@ onMounted(loadData)
 
 async function loadData() {
   try {
-    const res = await request.get('/admin/users', { params: query })
+    const res = await adminGetUsers(query)
     list.value = res.data.records || res.data || []
     total.value = res.data.total ?? list.value.length
   } catch (e) {

@@ -256,12 +256,14 @@ public class OrderService {
     }
 
     public Page<Order> listAdmin(Integer status, int page, int size) {
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(100, Math.max(1, size));
         LambdaQueryWrapper<Order> qw = new LambdaQueryWrapper<Order>()
                 .orderByDesc(Order::getCreatedAt);
         if (status != null) {
             qw.eq(Order::getStatus, status);
         }
-        return orderMapper.selectPage(new Page<>(page, size), qw);
+        return orderMapper.selectPage(new Page<>(safePage, safeSize), qw);
     }
 
     @Transactional

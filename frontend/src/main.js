@@ -10,8 +10,8 @@ import '@fontsource/noto-serif-sc/700.css'
 import '@fontsource/cormorant-garamond/500.css'
 import '@fontsource/cormorant-garamond/600.css'
 
-import './assets/global.css'
 import 'element-plus/dist/index.css'
+import './assets/global.css'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 
 import App from './App.vue'

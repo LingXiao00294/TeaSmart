@@ -4,7 +4,7 @@ WORKDIR /app
 COPY frontend/package*.json ./frontend/
 WORKDIR /app/frontend
 # 挂载宿主机持久化缓存，npm 包无需每次重新下载（BuildKit）
-RUN --mount=type=cache,target=/root/.npm npm install
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ /app/frontend/
 RUN npm run build
 

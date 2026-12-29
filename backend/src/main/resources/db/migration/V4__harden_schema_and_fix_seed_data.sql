@@ -15,3 +15,7 @@ WHERE image IN ('/uploads/banner1.jpg', '/uploads/banner2.jpg', '/uploads/banner
 ALTER TABLE tea_order ADD COLUMN paid_at TIMESTAMP;
 UPDATE tea_order SET paid_at = COALESCE(updated_at, created_at) WHERE status IN (1, 2, 3) AND paid_at IS NULL;
 CREATE INDEX idx_order_paid_at ON tea_order(paid_at);
+
+-- B-02: 清理非法购物车数量并增加正数约束
+DELETE FROM cart_item WHERE quantity <= 0;
+ALTER TABLE cart_item ADD CONSTRAINT chk_cart_item_quantity CHECK (quantity > 0);

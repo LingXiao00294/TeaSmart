@@ -174,7 +174,6 @@ public class AiService {
             return;
         }
 
-        boolean dataSent = false;
         try {
             String knowledge = knowledgeService.buildKnowledgeContext();
             if (cancelled.get()) {
@@ -233,7 +232,6 @@ public class AiService {
                 try (var reader = new BufferedReader(
                         new InputStreamReader(response.body().byteStream(), StandardCharsets.UTF_8))) {
                     StreamResult streamResult = consumeResponsesStream(reader, emitter, cancelled, call::cancel);
-                    dataSent = streamResult.dataSent;
                     if (streamResult.errorSent || cancelled.get()) {
                         return;
                     }
@@ -250,14 +248,7 @@ public class AiService {
                 return;
             }
             log.warn("AI聊天失败: {}", e.getMessage());
-            if (!dataSent) {
-                sendSseErrorAndComplete(emitter, "抱歉，AI 服务暂时不可用。");
-            } else {
-                try {
-                    emitter.complete();
-                } catch (Exception ignored) {
-                }
-            }
+            sendSseErrorAndComplete(emitter, "抱歉，AI 服务暂时不可用。");
         }
     }
 
@@ -333,19 +324,21 @@ public class AiService {
                         return result;
                     }
                 }
-            } else if ("response.completed".equals(eventType) || "response.incomplete".equals(eventType)) {
+            } else if ("response.completed".equals(eventType)) {
+                return result;
+            } else if ("response.incomplete".equals(eventType)) {
                 break;
             } else if ("response.failed".equals(eventType) || "error".equals(eventType)) {
                 String errMsg = extractErrorMessage(root);
                 log.warn("DeepSeek Responses 流式返回错误事件 ({}): {}", eventType, errMsg);
-                if (!result.dataSent && !cancelled.get()) {
-                    sendSseErrorAndComplete(emitter, "AI 服务返回错误: " + errMsg);
-                    result.errorSent = true;
-                    return result;
-                }
                 break;
             }
             // 忽略 response.reasoning_text.delta 及其他生命周期事件
+        }
+        // 缺少 response.completed（包括意外 EOF）时，已发送的文字也只能作为未完成回答展示。
+        if (!cancelled.get()) {
+            sendSseErrorAndComplete(emitter, result.dataSent ? "回答未完成，请重试。" : "AI 服务暂时不可用，请稍后重试。");
+            result.errorSent = true;
         }
         return result;
     }

@@ -6,10 +6,17 @@
     </div>
 
     <div class="filter-bar">
-      <el-select v-model="query.categoryId" clearable placeholder="按分类筛选" @change="loadData" style="width:150px">
+      <el-select v-model="query.categoryId" clearable placeholder="按分类筛选" @change="handleFilter" style="width:150px">
         <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
-      <el-input v-model="query.keyword" placeholder="搜索茶品名" clearable @keyup.enter="loadData" style="width:220px" />
+      <el-input
+        v-model="query.keyword"
+        placeholder="搜索茶品名"
+        clearable
+        @keyup.enter="handleFilter"
+        @clear="handleFilter"
+        style="width:220px"
+      />
     </div>
 
     <el-table :data="list" stripe>
@@ -141,6 +148,11 @@ const specGroups = ref({})
 const specLabels = { cup_size: '杯型', sweetness: '糖度', ice: '冰度' }
 
 onMounted(async () => { categories.value = (await adminGetCategories()).data; loadData() })
+
+function handleFilter() {
+  query.page = 1
+  loadData()
+}
 
 async function loadData() {
   const res = await adminGetProducts(query)

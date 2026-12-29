@@ -15,6 +15,8 @@ import com.teasmart.vo.UserVO;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 @Service
 public class AuthService {
 
@@ -76,7 +78,8 @@ public class AuthService {
         // updateById 默认 NOT_NULL 会跳过 null 字段，清空手机号须显式 SET
         userMapper.update(null, new LambdaUpdateWrapper<User>()
                 .eq(User::getId, userId)
-                .set(User::getPhone, req.getPhone()));
+                .set(User::getPhone, req.getPhone())
+                .set(User::getUpdatedAt, LocalDateTime.now()));
         user.setPhone(req.getPhone());
         return toVO(user);
     }
@@ -94,7 +97,8 @@ public class AuthService {
         }
         userMapper.update(null, new LambdaUpdateWrapper<User>()
                 .eq(User::getId, userId)
-                .set(User::getPassword, passwordEncoder.encode(req.getNewPassword())));
+                .set(User::getPassword, passwordEncoder.encode(req.getNewPassword()))
+                .set(User::getUpdatedAt, LocalDateTime.now()));
     }
 
     private UserVO toVO(User user) {

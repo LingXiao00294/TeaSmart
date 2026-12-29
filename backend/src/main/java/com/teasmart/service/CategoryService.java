@@ -8,6 +8,7 @@ import com.teasmart.entity.Product;
 import com.teasmart.mapper.CategoryMapper;
 import com.teasmart.mapper.ProductMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -47,9 +48,10 @@ public class CategoryService {
         return cat;
     }
 
+    @Transactional
     public Category update(Long id, CategoryDTO dto) {
-        Category cat = categoryMapper.selectById(id);
-        if (cat == null || !Integer.valueOf(0).equals(cat.getDeleted())) {
+        Category cat = categoryMapper.selectForUpdate(id);
+        if (cat == null) {
             throw BusinessException.notFound("分类不存在");
         }
         cat.setName(dto.getName());
@@ -63,9 +65,10 @@ public class CategoryService {
         return cat;
     }
 
+    @Transactional
     public void delete(Long id) {
-        Category cat = categoryMapper.selectById(id);
-        if (cat == null || !Integer.valueOf(0).equals(cat.getDeleted())) {
+        Category cat = categoryMapper.selectForUpdate(id);
+        if (cat == null) {
             throw BusinessException.notFound("分类不存在");
         }
         Long productCount = productMapper.selectCount(

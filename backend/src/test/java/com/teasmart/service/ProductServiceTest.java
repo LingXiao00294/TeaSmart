@@ -113,7 +113,7 @@ class ProductServiceTest {
         dto.setSpecs(List.of(keepDto, newDto));
 
         when(productMapper.selectById(10L)).thenReturn(existingProduct);
-        when(categoryMapper.selectById(1L)).thenReturn(existingCategory);
+        when(categoryMapper.selectForUpdate(1L)).thenReturn(existingCategory);
         when(productSpecMapper.selectList(any(LambdaQueryWrapper.class)))
                 .thenReturn(List.of(specKeep, specRemove))
                 .thenReturn(List.of(specKeep));
@@ -152,7 +152,7 @@ class ProductServiceTest {
         dto.setSpecs(null);
 
         when(productMapper.selectById(10L)).thenReturn(existingProduct);
-        when(categoryMapper.selectById(1L)).thenReturn(existingCategory);
+        when(categoryMapper.selectForUpdate(1L)).thenReturn(existingCategory);
         when(productSpecMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of());
 
         productService.update(10L, dto);
@@ -164,6 +164,16 @@ class ProductServiceTest {
     }
 
     @Test
+    void createRejectsCategoryDeletedBeforeLock() {
+        ProductDTO dto = new ProductDTO();
+        dto.setCategoryId(1L);
+        when(categoryMapper.selectForUpdate(1L)).thenReturn(null);
+        assertThatThrownBy(() -> productService.create(dto))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("分类不存在");
+        verify(productMapper, never()).insert(any(Product.class));
+    }
+
+    @Test
     @DisplayName("更新商品时分类不存在或已删除应拒绝")
     void updateRejectsMissingCategory() {
         ProductDTO dto = new ProductDTO();
@@ -172,7 +182,7 @@ class ProductServiceTest {
         dto.setPrice(new BigDecimal("12.00"));
 
         when(productMapper.selectById(10L)).thenReturn(existingProduct);
-        when(categoryMapper.selectById(999L)).thenReturn(null);
+        when(categoryMapper.selectForUpdate(999L)).thenReturn(null);
 
         assertThatThrownBy(() -> productService.update(10L, dto))
                 .isInstanceOf(BusinessException.class)
@@ -196,7 +206,7 @@ class ProductServiceTest {
         dto.setSpecs(null);
 
         when(productMapper.selectById(10L)).thenReturn(existingProduct);
-        when(categoryMapper.selectById(1L)).thenReturn(existingCategory);
+        when(categoryMapper.selectForUpdate(1L)).thenReturn(existingCategory);
         when(productSpecMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of());
 
         ProductVO vo = productService.update(10L, dto);

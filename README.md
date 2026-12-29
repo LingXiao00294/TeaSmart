@@ -50,13 +50,16 @@
 ### 方式一：Docker Compose 一键启动（推荐）
 
 ```bash
-cp .env.example .env          # 按需修改密码、JWT、AI Key 等
+cp .env.example .env
+# 在 .env 中填入 JWT_SECRET（可用 openssl rand -hex 32 生成），并设置数据库和管理员密码
 docker compose up --build
 ```
 
 - 前端（Nginx）：<http://localhost/teasmart/>
 - 后端 API：经 Nginx 反代到 `http://localhost/teasmart/api/`
 - 数据库、上传目录均以 volume 持久化
+
+从旧版升级时，V4 会保留异常历史订单和价格记录，并对新写入的数据执行约束。若迁移日志提示约束未验证，请先核对并修复对应记录，再执行 `ALTER TABLE 表名 VALIDATE CONSTRAINT 约束名`。
 
 ### 方式二：本地开发
 

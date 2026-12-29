@@ -14,6 +14,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
@@ -41,10 +44,27 @@ class JwtSecurityTest {
     }
 
     private JwtUtil createJwtUtil(String secret) {
-        JwtUtil jwtUtil = new JwtUtil();
+        return createJwtUtil(secret, new MockEnvironment());
+    }
+
+    private JwtUtil createJwtUtil(String secret, MockEnvironment environment) {
+        JwtUtil jwtUtil = new JwtUtil(environment);
         ReflectionTestUtils.setField(jwtUtil, "secret", secret);
         ReflectionTestUtils.setField(jwtUtil, "expiration", 3600000L);
         return jwtUtil;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "teasmart-secret-key-at-least-32-chars-long-for-production",
+            "teasmart-dev-only-secret-key-at-least-32-chars!!",
+            "teasmart-default-secret-key-at-least-32-chars-long!!"
+    })
+    void productionRejectsPublishedSecrets(String secret) {
+        MockEnvironment env = new MockEnvironment();
+        env.setActiveProfiles("prod", "other");
+        assertThatThrownBy(() -> createJwtUtil(secret, env).init())
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_SECRET");
     }
 
     @Test

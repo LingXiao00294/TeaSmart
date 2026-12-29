@@ -7,6 +7,7 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -26,6 +27,11 @@ public class JwtUtil {
     private long expiration;
 
     private SecretKey signingKey;
+    private final boolean production;
+
+    public JwtUtil(Environment environment) {
+        production = environment.matchesProfiles("prod");
+    }
 
     @PostConstruct
     public void init() {
@@ -35,7 +41,11 @@ public class JwtUtil {
                     "JWT 密钥未配置或长度不足 32 字节，请通过环境变量 JWT_SECRET 配置安全的随机密钥");
         }
         if (secret.startsWith("teasmart-dev-only-secret-key")
-                || secret.startsWith("teasmart-default-secret-key")) {
+                || secret.startsWith("teasmart-default-secret-key")
+                || secret.startsWith("teasmart-secret-key-at-least-32-chars-long-for-production")) {
+            if (production) {
+                throw new IllegalStateException("生产环境禁止使用默认或示例 JWT_SECRET，请配置随机密钥");
+            }
             log.warn("安全警告：当前正在使用默认开发 JWT 密钥，生产环境请务必通过 JWT_SECRET 环境变量配置强随机密钥！");
         }
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));

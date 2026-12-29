@@ -69,6 +69,7 @@
             <el-upload
               class="prod-upload"
               :http-request="handleUpload"
+              :disabled="uploading || saving"
               :before-upload="beforeUpload"
               :show-file-list="false"
               accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp"
@@ -124,14 +125,14 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+        <el-button type="primary" :loading="saving" :disabled="uploading" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, shallowRef, onMounted } from 'vue'
 import { adminGetProducts, adminCreateProduct, adminUpdateProduct, adminDeleteProduct, adminGetCategories, adminGetProduct, adminUpload } from '@/api'
 import { validateImageFile } from '@/utils/upload'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -142,7 +143,8 @@ const total = ref(0)
 const categories = ref([])
 const dialogVisible = ref(false)
 const saving = ref(false)
-const uploading = ref(false)
+const uploadingForm = shallowRef(null)
+const uploading = computed(() => uploadingForm.value === form.value)
 const query = reactive({ categoryId: null, keyword: '', page: 1, size: 10 })
 const form = ref({ categoryId: null, name: '', image: '', price: 0, description: '', status: 1, specs: [] })
 const specGroups = ref({})
@@ -182,15 +184,19 @@ function beforeUpload(file) {
 }
 
 async function handleUpload({ file }) {
-  if (uploading.value) return
-  uploading.value = true
+  if (uploading.value || saving.value) return
+  const target = form.value
+  uploadingForm.value = target
   try {
-    form.value.image = (await adminUpload(file)).data
+    const { data } = await adminUpload(file)
+    if (!dialogVisible.value || form.value !== target) return
+    target.image = data
     ElMessage.success('上传成功')
   } catch (e) {
+    if (!dialogVisible.value || form.value !== target) return
     ElMessage.error(e.message || '上传失败，请稍后重试')
   } finally {
-    uploading.value = false
+    if (uploadingForm.value === target) uploadingForm.value = null
   }
 }
 
@@ -233,6 +239,7 @@ function addSpec(type) { specGroups.value[type].push({ specType: type, specName:
 function removeSpec(type, i) { specGroups.value[type].splice(i, 1); if (!specGroups.value[type].length) delete specGroups.value[type] }
 
 async function handleSave() {
+  if (uploading.value || saving.value) return
   if (!form.value.categoryId) {
     ElMessage.warning('请选择分类')
     return

@@ -23,3 +23,7 @@ ALTER TABLE cart_item ADD CONSTRAINT chk_cart_item_quantity CHECK (quantity > 0)
 -- B-02 & B-11: 订单与订单明细数量和金额非负约束
 ALTER TABLE order_item ADD CONSTRAINT chk_order_item_qty_price CHECK (quantity > 0 AND price >= 0);
 ALTER TABLE tea_order ADD CONSTRAINT chk_tea_order_total_amount CHECK (total_amount >= 0);
+
+-- B-11: 商品价格与规格加价非负约束
+ALTER TABLE product ADD CONSTRAINT chk_product_price CHECK (price >= 0);
+ALTER TABLE product_spec ADD CONSTRAINT chk_product_spec_price_diff CHECK (price_diff >= 0);

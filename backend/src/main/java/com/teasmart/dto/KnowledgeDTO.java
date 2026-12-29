@@ -1,18 +1,28 @@
 package com.teasmart.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class KnowledgeDTO {
 
     @NotBlank(message = "标题不能为空")
+    @Size(max = 100, message = "标题长度不能超过100")
     private String title;
 
     @NotBlank(message = "内容不能为空")
     private String content;
 
-    private String category = "自定义";
-    private Integer sortOrder = 0;
-    private Integer status = 1;
+    @Size(max = 50, message = "分类长度不能超过50")
+    private String category;
+
+    @Min(value = 0, message = "排序不能为负数")
+    private Integer sortOrder;
+
+    @Min(value = 0, message = "状态无效")
+    @Max(value = 1, message = "状态无效")
+    private Integer status;
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }

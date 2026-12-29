@@ -8,7 +8,6 @@ import com.teasmart.mapper.KnowledgeMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class KnowledgeService {
@@ -55,9 +54,9 @@ public class KnowledgeService {
         Knowledge k = new Knowledge();
         k.setTitle(dto.getTitle());
         k.setContent(dto.getContent());
-        k.setCategory(dto.getCategory());
-        k.setSortOrder(dto.getSortOrder());
-        k.setStatus(dto.getStatus());
+        k.setCategory(dto.getCategory() != null && !dto.getCategory().isBlank() ? dto.getCategory() : "自定义");
+        k.setSortOrder(dto.getSortOrder() != null ? dto.getSortOrder() : 0);
+        k.setStatus(dto.getStatus() != null ? dto.getStatus() : 1);
         knowledgeMapper.insert(k);
         return k;
     }
@@ -67,9 +66,15 @@ public class KnowledgeService {
         if (k == null) throw BusinessException.notFound("知识条目不存在");
         k.setTitle(dto.getTitle());
         k.setContent(dto.getContent());
-        k.setCategory(dto.getCategory());
-        k.setSortOrder(dto.getSortOrder());
-        k.setStatus(dto.getStatus());
+        if (dto.getCategory() != null && !dto.getCategory().isBlank()) {
+            k.setCategory(dto.getCategory());
+        }
+        if (dto.getSortOrder() != null) {
+            k.setSortOrder(dto.getSortOrder());
+        }
+        if (dto.getStatus() != null) {
+            k.setStatus(dto.getStatus());
+        }
         knowledgeMapper.updateById(k);
         return k;
     }

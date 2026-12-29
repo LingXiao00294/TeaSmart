@@ -1,17 +1,25 @@
 package com.teasmart.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class BannerDTO {
 
     @NotBlank(message = "图片不能为空")
+    @Size(max = 255, message = "图片路径长度不能超过255")
     private String image;
 
+    @Size(max = 255, message = "跳转链接长度不能超过255")
     private String link;
 
-    private Integer sortOrder = 0;
+    @Min(value = 0, message = "排序不能为负数")
+    private Integer sortOrder;
 
-    private Integer status = 1;
+    @Min(value = 0, message = "状态无效")
+    @Max(value = 1, message = "状态无效")
+    private Integer status;
 
     public String getImage() { return image; }
     public void setImage(String image) { this.image = image; }

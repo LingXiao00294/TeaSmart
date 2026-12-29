@@ -26,6 +26,7 @@ const routes = [
       { path: 'knowledge', component: () => import('@/views/admin/KnowledgeManage.vue') },
     ],
   },
+  { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
 const router = createRouter({

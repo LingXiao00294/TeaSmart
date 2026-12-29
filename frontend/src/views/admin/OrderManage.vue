@@ -53,7 +53,7 @@ const statusMap = { 0: '待支付', 1: '已支付', 2: '制作中', 3: '已完�
 const nextStatuses = { 1: [2], 2: [3] }
 
 function statusText(s) { return statusMap[s] || '未知' }
-function statusType(s) { return { 0: 'warning', 1: '', 2: 'info', 3: 'success', 4: 'danger' }[s] || '' }
+function statusType(s) { return { 0: 'warning', 1: 'primary', 2: 'info', 3: 'success', 4: 'danger' }[s] || 'primary' }
 
 onMounted(loadData)
 

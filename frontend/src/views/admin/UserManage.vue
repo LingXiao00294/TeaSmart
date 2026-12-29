@@ -12,7 +12,7 @@
       </el-table-column>
       <el-table-column prop="role" label="角色" width="100">
         <template #default="{ row }">
-          <el-tag :type="row.role === 'ADMIN' ? 'danger' : ''" effect="plain" size="small">
+          <el-tag :type="row.role === 'ADMIN' ? 'danger' : 'primary'" effect="plain" size="small">
             {{ row.role === 'ADMIN' ? '掌柜' : '茶客' }}
           </el-tag>
         </template>

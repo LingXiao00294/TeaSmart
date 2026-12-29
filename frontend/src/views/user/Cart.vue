@@ -20,6 +20,7 @@
               <el-input-number
                 :model-value="item.quantity"
                 :min="1"
+                :max="99"
                 size="small"
                 @change="(val) => handleUpdate(item.id, val)"
               />
@@ -58,7 +59,7 @@
         <span>总计</span>
         <span class="price"><small>¥</small>{{ totalPrice }}</span>
       </div>
-      <el-input v-model="remark" placeholder="备注（如：少冰、半糖）" class="checkout-remark" />
+      <el-input v-model="remark" maxlength="255" placeholder="备注（如：少冰、半糖）" class="checkout-remark" />
       <template #footer>
         <el-button class="checkout-cancel" @click="showCheckout = false">再想想</el-button>
         <el-button type="primary" :loading="ordering" class="checkout-submit" @click="handleOrder">下 · 单</el-button>
@@ -107,11 +108,41 @@ const totalPrice = computed(() =>
 
 onMounted(loadCart)
 
-async function loadCart() { items.value = (await getCart()).data; setCartCount(items.value.length) }
-async function handleUpdate(id, quantity) { await updateCartItem(id, { quantity }); loadCart() }
+async function loadCart() {
+  try {
+    items.value = (await getCart()).data || []
+    setCartCount(items.value.length)
+  } catch (e) {
+    ElMessage.error(e.message || '加载购物车失败')
+  }
+}
+
+async function handleUpdate(id, quantity) {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+    await loadCart()
+    return
+  }
+  try {
+    await updateCartItem(id, { quantity })
+    await loadCart()
+  } catch (e) {
+    ElMessage.error(e.message || '修改数量失败')
+    await loadCart()
+  }
+}
+
 async function handleDelete(id) {
-  await ElMessageBox.confirm('确定移除此茶品？', '提示')
-  await deleteCartItem(id); loadCart()
+  try {
+    await ElMessageBox.confirm('确定移除此茶品？', '提示')
+  } catch {
+    return
+  }
+  try {
+    await deleteCartItem(id)
+    await loadCart()
+  } catch (e) {
+    ElMessage.error(e.message || '移除失败')
+  }
 }
 
 async function handleOrder() {

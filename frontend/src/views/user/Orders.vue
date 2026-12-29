@@ -56,6 +56,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getOrders } from '@/api'
+import { ElMessage } from 'element-plus'
 import AppShell from '@/components/AppShell.vue'
 import AppHeader from '@/components/AppHeader.vue'
 
@@ -66,7 +67,11 @@ onMounted(loadOrders)
 
 async function loadOrders() {
   const status = activeTab.value || undefined
-  orders.value = (await getOrders(status)).data
+  try {
+    orders.value = (await getOrders(status)).data || []
+  } catch (e) {
+    ElMessage.error(e.message || '订单加载失败')
+  }
 }
 
 function statusType(s) {

@@ -27,7 +27,7 @@
       <el-table-column label="操作" width="180" fixed="right">
         <template #default="{ row }">
           <el-select v-if="nextStatuses[row.status]?.length" v-model="row._newStatus" size="small"
-            placeholder="变更状态" style="width:130px" @change="(val) => handleChangeStatus(row.id, val)">
+            placeholder="变更状态" style="width:130px" @change="(val) => handleChangeStatus(row, val)">
             <el-option v-for="s in nextStatuses[row.status]" :key="s" :label="statusText(s)" :value="s" />
           </el-select>
         </template>
@@ -65,14 +65,25 @@ function handleTabChange() {
 async function loadData() {
   const params = { page: query.page, size: query.size }
   if (query.status) params.status = query.status
-  const res = await adminGetOrders(params)
-  list.value = res.data.records.map(r => ({ ...r, _newStatus: null }))
-  total.value = res.data.total
+  try {
+    const res = await adminGetOrders(params)
+    list.value = (res.data.records || []).map(r => ({ ...r, _newStatus: null }))
+    total.value = res.data.total || 0
+  } catch (e) {
+    ElMessage.error(e.message || '加载订单失败')
+  }
 }
 
-async function handleChangeStatus(orderId, newStatus) {
-  await adminUpdateOrderStatus(orderId, newStatus)
-  ElMessage.success('状态已更新'); loadData()
+async function handleChangeStatus(row, newStatus) {
+  if (newStatus == null) return
+  try {
+    await adminUpdateOrderStatus(row.id, newStatus)
+    ElMessage.success('状态已更新')
+    loadData()
+  } catch (e) {
+    row._newStatus = null
+    ElMessage.error(e.message || '状态更新失败')
+  }
 }
 </script>
 

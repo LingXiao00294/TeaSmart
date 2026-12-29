@@ -63,7 +63,7 @@
             <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="名称"><el-input v-model="form.name" placeholder="茶品名称" /></el-form-item>
+        <el-form-item label="名称"><el-input v-model="form.name" maxlength="100" placeholder="茶品名称" /></el-form-item>
         <el-form-item label="图片">
           <div class="prod-upload-wrap">
             <el-upload
@@ -110,7 +110,7 @@
         <div v-for="(group, type) in specGroups" :key="type" class="spec-section">
           <div class="spec-type-title">{{ specLabels[type] || type }}</div>
           <div v-for="(spec, i) in group" :key="i" class="spec-row">
-            <el-input v-model="spec.specName" placeholder="规格名" style="width:150px" />
+            <el-input v-model="spec.specName" maxlength="50" placeholder="规格名" style="width:150px" />
             <el-input-number v-model="spec.priceDiff" :min="0" :precision="2" placeholder="加价" size="small" />
             <el-button link type="danger" @click="removeSpec(type, i)">删除</el-button>
           </div>
@@ -124,7 +124,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -141,13 +141,21 @@ const list = ref([])
 const total = ref(0)
 const categories = ref([])
 const dialogVisible = ref(false)
+const saving = ref(false)
 const uploading = ref(false)
 const query = reactive({ categoryId: null, keyword: '', page: 1, size: 10 })
 const form = ref({ categoryId: null, name: '', image: '', price: 0, description: '', status: 1, specs: [] })
 const specGroups = ref({})
 const specLabels = { cup_size: '杯型', sweetness: '糖度', ice: '冰度' }
 
-onMounted(async () => { categories.value = (await adminGetCategories()).data; loadData() })
+onMounted(async () => {
+  try {
+    categories.value = (await adminGetCategories()).data || []
+  } catch (e) {
+    ElMessage.error(e.message || '加载分类失败')
+  }
+  loadData()
+})
 
 function handleFilter() {
   query.page = 1
@@ -155,8 +163,13 @@ function handleFilter() {
 }
 
 async function loadData() {
-  const res = await adminGetProducts(query)
-  list.value = res.data.records; total.value = res.data.total
+  try {
+    const res = await adminGetProducts(query)
+    list.value = res.data.records || []
+    total.value = res.data.total || 0
+  } catch (e) {
+    ElMessage.error(e.message || '加载茶品失败')
+  }
 }
 
 function beforeUpload(file) {
@@ -183,26 +196,31 @@ async function handleUpload({ file }) {
 
 async function openForm(row) {
   if (row) {
-    const p = (await adminGetProduct(row.id)).data
-    form.value = {
-      id: p.id,
-      categoryId: p.categoryId,
-      name: p.name,
-      image: p.image || '',
-      price: Number(p.price ?? 0),
-      description: p.description ?? '',
-      status: p.status,
+    try {
+      const p = (await adminGetProduct(row.id)).data
+      form.value = {
+        id: p.id,
+        categoryId: p.categoryId,
+        name: p.name,
+        image: p.image || '',
+        price: Number(p.price ?? 0),
+        description: p.description ?? '',
+        status: p.status,
+      }
+      const normalized = {}
+      for (const [type, group] of Object.entries(p.specs || {})) {
+        normalized[type] = group.map((s) => ({
+          id: s.id,
+          specType: s.specType || type,
+          specName: s.specName ?? '',
+          priceDiff: Number(s.priceDiff ?? 0),
+        }))
+      }
+      specGroups.value = normalized
+    } catch (e) {
+      ElMessage.error(e.message || '加载茶品详情失败')
+      return
     }
-    const normalized = {}
-    for (const [type, group] of Object.entries(p.specs || {})) {
-      normalized[type] = group.map((s) => ({
-        id: s.id,
-        specType: s.specType || type,
-        specName: s.specName ?? '',
-        priceDiff: Number(s.priceDiff ?? 0),
-      }))
-    }
-    specGroups.value = normalized
   } else {
     form.value = { categoryId: categories.value[0]?.id, name: '', image: '', price: 0, description: '', status: 1 }
     specGroups.value = {}
@@ -215,6 +233,19 @@ function addSpec(type) { specGroups.value[type].push({ specType: type, specName:
 function removeSpec(type, i) { specGroups.value[type].splice(i, 1); if (!specGroups.value[type].length) delete specGroups.value[type] }
 
 async function handleSave() {
+  if (!form.value.categoryId) {
+    ElMessage.warning('请选择分类')
+    return
+  }
+  const name = (form.value.name || '').trim()
+  if (!name) {
+    ElMessage.warning('请输入茶品名称')
+    return
+  }
+  if (form.value.price == null || Number(form.value.price) < 0) {
+    ElMessage.warning('请输入有效价格')
+    return
+  }
   const specs = []
   for (const [type, group] of Object.entries(specGroups.value)) {
     for (const s of group) {
@@ -228,14 +259,33 @@ async function handleSave() {
       })
     }
   }
-  const payload = { ...form.value, specs }
-  form.value.id ? await adminUpdateProduct(form.value.id, payload) : await adminCreateProduct(payload)
-  ElMessage.success('茶品已保存'); dialogVisible.value = false; loadData()
+  saving.value = true
+  try {
+    const payload = { ...form.value, name, specs }
+    form.value.id ? await adminUpdateProduct(form.value.id, payload) : await adminCreateProduct(payload)
+    ElMessage.success('茶品已保存')
+    dialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.message || '保存失败')
+  } finally {
+    saving.value = false
+  }
 }
 
 async function handleDelete(id) {
-  await ElMessageBox.confirm('确定移除此茶品？', '提示', { type: 'warning' })
-  await adminDeleteProduct(id); ElMessage.success('茶品已移除'); loadData()
+  try {
+    await ElMessageBox.confirm('确定移除此茶品？', '提示', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await adminDeleteProduct(id)
+    ElMessage.success('茶品已移除')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.message || '移除失败')
+  }
 }
 </script>
 

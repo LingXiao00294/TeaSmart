@@ -43,17 +43,25 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getOrderDetail, cancelOrder } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppShell from '@/components/AppShell.vue'
 import AppHeader from '@/components/AppHeader.vue'
 
 const route = useRoute()
+const router = useRouter()
 const order = ref(null)
 const cancelling = ref(false)
 
-onMounted(async () => { order.value = (await getOrderDetail(route.params.id)).data })
+onMounted(async () => {
+  try {
+    order.value = (await getOrderDetail(route.params.id)).data
+  } catch {
+    ElMessage.error('订单加载失败')
+    router.replace('/orders')
+  }
+})
 
 function statusType(s) {
   return { 0: 'warning', 1: '', 2: 'info', 3: 'success', 4: 'danger' }[s] || ''

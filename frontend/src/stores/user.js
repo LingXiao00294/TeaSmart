@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { reset as resetCartCount } from '@/composables/useCartCount'
 
 function loadStoredUserInfo() {
   const raw = localStorage.getItem('userInfo')
@@ -21,6 +22,7 @@ export const useUserStore = defineStore('user', () => {
   const userInfo = ref(loadStoredUserInfo())
 
   function setLogin(data) {
+    resetCartCount()
     token.value = data.token
     userInfo.value = data.user
     localStorage.setItem('token', data.token)
@@ -37,6 +39,7 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = null
     localStorage.removeItem('token')
     localStorage.removeItem('userInfo')
+    resetCartCount()
   }
 
   const isAdmin = () => userInfo.value?.role === 'ADMIN'

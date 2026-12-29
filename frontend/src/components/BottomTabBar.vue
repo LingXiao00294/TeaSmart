@@ -45,8 +45,12 @@ function isActive(t) {
   return route.path.startsWith(t.path)
 }
 
-// 仅在导航栏可见（即处于 tab 页）时刷新购物车数；加购等变更由各页直接调用 refresh 实时同步
-watch(() => route.path, () => { if (visible.value) refresh() }, { immediate: true })
+// 仅在导航栏可见（且不在 /cart 页，避免与 Cart.vue onMounted 重复请求）时刷新购物车数
+watch(
+  () => route.path,
+  (path) => { if (visible.value && path !== '/cart') refresh() },
+  { immediate: true }
+)
 </script>
 
 <style scoped>

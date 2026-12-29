@@ -84,7 +84,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getCart, updateCartItem, deleteCartItem, createOrder } from '@/api'
-import { refresh as refreshCartCount } from '@/composables/useCartCount'
+import { refresh as refreshCartCount, setCount as setCartCount } from '@/composables/useCartCount'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppShell from '@/components/AppShell.vue'
 import AppHeader from '@/components/AppHeader.vue'
@@ -107,7 +107,7 @@ const totalPrice = computed(() =>
 
 onMounted(loadCart)
 
-async function loadCart() { items.value = (await getCart()).data; refreshCartCount() }
+async function loadCart() { items.value = (await getCart()).data; setCartCount(items.value.length) }
 async function handleUpdate(id, quantity) { await updateCartItem(id, { quantity }); loadCart() }
 async function handleDelete(id) {
   await ElMessageBox.confirm('确定移除此茶品？', '提示')

@@ -50,8 +50,18 @@ public class ProductService {
 
     public ProductVO getDetail(Long id) {
         Product product = productMapper.selectById(id);
-        if (product == null || product.getDeleted() == 1) {
+        if (product == null || !Integer.valueOf(0).equals(product.getDeleted())) {
             throw BusinessException.notFound("商品不存在");
+        }
+        return toDetailVO(product);
+    }
+
+    public ProductVO getDetailForUser(Long id) {
+        Product product = productMapper.selectById(id);
+        if (product == null
+                || !Integer.valueOf(0).equals(product.getDeleted())
+                || !Integer.valueOf(1).equals(product.getStatus())) {
+            throw BusinessException.notFound("商品不存在或已下架");
         }
         return toDetailVO(product);
     }
@@ -82,7 +92,8 @@ public class ProductService {
         product.setDescription(dto.getDescription());
         product.setImage(dto.getImage());
         product.setPrice(dto.getPrice());
-        product.setStatus(dto.getStatus());
+        product.setStatus(dto.getStatus() != null ? dto.getStatus() : 1);
+        product.setDeleted(0);
         productMapper.insert(product);
 
         if (dto.getSpecs() != null) {
@@ -103,16 +114,25 @@ public class ProductService {
     @Transactional
     public ProductVO update(Long id, ProductDTO dto) {
         Product product = productMapper.selectById(id);
-        if (product == null || product.getDeleted() == 1) {
+        if (product == null || !Integer.valueOf(0).equals(product.getDeleted())) {
             throw BusinessException.notFound("商品不存在");
+        }
+
+        Category cat = categoryMapper.selectById(dto.getCategoryId());
+        if (cat == null || !Integer.valueOf(0).equals(cat.getDeleted())) {
+            throw BusinessException.badRequest("分类不存在");
         }
 
         product.setCategoryId(dto.getCategoryId());
         product.setName(dto.getName());
         product.setDescription(dto.getDescription());
-        product.setImage(dto.getImage());
+        if (dto.getImage() != null) {
+            product.setImage(dto.getImage());
+        }
         product.setPrice(dto.getPrice());
-        product.setStatus(dto.getStatus());
+        if (dto.getStatus() != null) {
+            product.setStatus(dto.getStatus());
+        }
         productMapper.updateById(product);
 
         // 按 ID 增量更新规格，被移除的规格软删除以保护购物车外键引用

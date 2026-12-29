@@ -31,7 +31,7 @@ public class ProductDTO {
 
     @Min(value = 0, message = "状态无效")
     @Max(value = 1, message = "状态无效")
-    private Integer status = 1;
+    private Integer status;
 
     @Valid
     private List<SpecDTO> specs;

@@ -4,7 +4,7 @@
       <h2>订单管理</h2>
     </div>
 
-    <el-tabs v-model="query.status" @tab-change="loadData">
+    <el-tabs v-model="query.status" @tab-change="handleTabChange">
       <el-tab-pane label="全部" name="" />
       <el-tab-pane label="待支付" name="0" />
       <el-tab-pane label="已支付" name="1" />
@@ -56,6 +56,11 @@ function statusText(s) { return statusMap[s] || '未知' }
 function statusType(s) { return { 0: 'warning', 1: '', 2: 'info', 3: 'success', 4: 'danger' }[s] || '' }
 
 onMounted(loadData)
+
+function handleTabChange() {
+  query.page = 1
+  loadData()
+}
 
 async function loadData() {
   const params = { page: query.page, size: query.size }

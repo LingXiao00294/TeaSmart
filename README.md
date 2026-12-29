@@ -74,6 +74,8 @@ docker compose up postgres          # 仅起数据库
 cd backend
 mvn spring-boot:run
 # 默认监听 :8080，Flyway 会自动执行建表与初始化数据
+# 如需在本地控制台打印 MyBatis-Plus SQL 日志，可启用 dev Profile：
+# mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 #### 3. 启动前端
@@ -97,6 +99,8 @@ bun run dev
 | --- | --- | --- |
 | `admin` | `123456` | 管理员（ADMIN） |
 
+> 生产部署请务必轮换默认管理员密码：可在首次启动前配置 `ADMIN_INIT_PASSWORD` 环境变量（自动替换初始密码 `123456`），或首次登录后立即在个人中心修改密码。若启动时检测到 `admin` 仍使用默认密码，后端会输出安全警告日志。
+
 普通用户可通过注册页创建（默认 `USER` 角色）。
 
 ---
@@ -108,7 +112,8 @@ bun run dev
 | 变量 | 说明 | 默认 / 示例 |
 | --- | --- | --- |
 | `DB_PASSWORD` | PostgreSQL 密码 | `teasmart` |
-| `JWT_SECRET` | JWT 签名密钥（生产请使用强随机串） | — |
+| `JWT_SECRET` | JWT 签名密钥（`prod` Profile 必填且至少 32 字节，否则拒绝启动） | — |
+| `ADMIN_INIT_PASSWORD` | 可选，首次启动时替换默认管理员密码（至少 6 位） | — |
 | `AI_API_KEY` | DashScope API Key（留空则 AI 功能降级） | — |
 | `AI_BASE_URL` | AI 接口地址 | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
 | `AI_MODEL` | 模型名 | `qwen-turbo` |
@@ -160,8 +165,8 @@ TeaSmart/
 
 ```text
 0 待支付 ──支付页确认──▶ 1 已支付 ──接单──▶ 2 制作中 ──完成──▶ 3 已完成
-   │                        │
-   └──取消──▶ 4 已取消 ◀──取消──┘
+   │
+   └──取消──▶ 4 已取消
 ```
 
 **下单与支付流程（前端）：**

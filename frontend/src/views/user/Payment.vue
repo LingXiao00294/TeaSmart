@@ -71,7 +71,9 @@ const paying = ref(false)
 const cancelling = ref(false)
 let payTimer = null
 
-const canOperate = computed(() => order.value && order.value.status === 0)
+const canOperate = computed(
+  () => Boolean(order.value) && order.value.status === 0 && !paying.value && !cancelling.value
+)
 
 onMounted(async () => {
   try {
@@ -91,6 +93,7 @@ onUnmounted(() => {
 })
 
 async function handlePay() {
+  if (!canOperate.value) return
   paying.value = true
   try {
     // 模拟支付处理延迟
@@ -106,6 +109,7 @@ async function handlePay() {
 }
 
 async function handleCancel() {
+  if (!canOperate.value) return
   try {
     await ElMessageBox.confirm('确定取消此单？茶品将不再保留。', '取消订单', {
       confirmButtonText: '确认取消',

@@ -24,6 +24,6 @@ public class ProductController {
 
     @GetMapping("/products/{id}")
     public Result<ProductVO> detail(@PathVariable Long id) {
-        return Result.ok(productService.getDetail(id));
+        return Result.ok(productService.getDetailForUser(id));
     }
 }

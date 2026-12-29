@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.teasmart.common.BusinessException;
 import com.teasmart.dto.ProductDTO;
 import com.teasmart.dto.SpecDTO;
 import com.teasmart.entity.Category;
@@ -12,6 +13,7 @@ import com.teasmart.entity.ProductSpec;
 import com.teasmart.mapper.CategoryMapper;
 import com.teasmart.mapper.ProductMapper;
 import com.teasmart.mapper.ProductSpecMapper;
+import com.teasmart.vo.ProductVO;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -158,5 +161,71 @@ class ProductServiceTest {
         verify(productSpecMapper, never()).insert(any(ProductSpec.class));
         verify(productSpecMapper, never()).updateById(any(ProductSpec.class));
         verify(productSpecMapper, never()).update(eq(null), any(LambdaUpdateWrapper.class));
+    }
+
+    @Test
+    @DisplayName("更新商品时分类不存在或已删除应拒绝")
+    void updateRejectsMissingCategory() {
+        ProductDTO dto = new ProductDTO();
+        dto.setCategoryId(999L);
+        dto.setName("珍珠奶茶");
+        dto.setPrice(new BigDecimal("12.00"));
+
+        when(productMapper.selectById(10L)).thenReturn(existingProduct);
+        when(categoryMapper.selectById(999L)).thenReturn(null);
+
+        assertThatThrownBy(() -> productService.update(10L, dto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("分类不存在");
+
+        verify(productMapper, never()).updateById(any(Product.class));
+    }
+
+    @Test
+    @DisplayName("更新商品时 image 与 status 为 null 应保留原值")
+    void updatePreservesImageAndStatusWhenNull() {
+        existingProduct.setStatus(0);
+        existingProduct.setImage("/teasmart/uploads/keep.jpg");
+
+        ProductDTO dto = new ProductDTO();
+        dto.setCategoryId(1L);
+        dto.setName("珍珠奶茶");
+        dto.setPrice(new BigDecimal("12.00"));
+        dto.setImage(null);
+        dto.setStatus(null);
+        dto.setSpecs(null);
+
+        when(productMapper.selectById(10L)).thenReturn(existingProduct);
+        when(categoryMapper.selectById(1L)).thenReturn(existingCategory);
+        when(productSpecMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+
+        ProductVO vo = productService.update(10L, dto);
+
+        assertThat(vo.getImage()).isEqualTo("/teasmart/uploads/keep.jpg");
+        assertThat(vo.getStatus()).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("用户端查看下架商品详情应返回 404")
+    void getDetailForUserRejectsOffShelfProduct() {
+        existingProduct.setStatus(0);
+        when(productMapper.selectById(10L)).thenReturn(existingProduct);
+
+        assertThatThrownBy(() -> productService.getDetailForUser(10L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("商品不存在或已下架");
+    }
+
+    @Test
+    @DisplayName("用户端查看在售商品详情正常返回")
+    void getDetailForUserReturnsOnShelfProduct() {
+        when(productMapper.selectById(10L)).thenReturn(existingProduct);
+        when(categoryMapper.selectById(1L)).thenReturn(existingCategory);
+        when(productSpecMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+
+        ProductVO vo = productService.getDetailForUser(10L);
+
+        assertThat(vo.getId()).isEqualTo(10L);
+        assertThat(vo.getCategoryName()).isEqualTo("奶茶");
     }
 }

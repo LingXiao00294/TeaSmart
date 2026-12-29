@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -56,28 +55,33 @@ public class BannerService {
         Banner banner = new Banner();
         banner.setImage(dto.getImage());
         banner.setLink(dto.getLink());
-        banner.setSortOrder(dto.getSortOrder());
-        banner.setStatus(dto.getStatus());
+        banner.setSortOrder(dto.getSortOrder() != null ? dto.getSortOrder() : 0);
+        banner.setStatus(dto.getStatus() != null ? dto.getStatus() : 1);
+        banner.setDeleted(0);
         bannerMapper.insert(banner);
         return banner;
     }
 
     public Banner update(Long id, BannerDTO dto) {
         Banner banner = bannerMapper.selectById(id);
-        if (banner == null || banner.getDeleted() == 1) {
+        if (banner == null || !Integer.valueOf(0).equals(banner.getDeleted())) {
             throw BusinessException.notFound("轮播图不存在");
         }
         banner.setImage(dto.getImage());
         banner.setLink(dto.getLink());
-        banner.setSortOrder(dto.getSortOrder());
-        banner.setStatus(dto.getStatus());
+        if (dto.getSortOrder() != null) {
+            banner.setSortOrder(dto.getSortOrder());
+        }
+        if (dto.getStatus() != null) {
+            banner.setStatus(dto.getStatus());
+        }
         bannerMapper.updateById(banner);
         return banner;
     }
 
     public void delete(Long id) {
         Banner banner = bannerMapper.selectById(id);
-        if (banner == null || banner.getDeleted() == 1) {
+        if (banner == null || !Integer.valueOf(0).equals(banner.getDeleted())) {
             throw BusinessException.notFound("轮播图不存在");
         }
         banner.setDeleted(1);
@@ -85,7 +89,7 @@ public class BannerService {
     }
 
     public String upload(MultipartFile file) {
-        if (file.isEmpty()) {
+        if (file == null || file.isEmpty()) {
             throw BusinessException.badRequest("文件不能为空");
         }
 
@@ -107,18 +111,62 @@ public class BannerService {
             throw BusinessException.badRequest("文件大小不能超过5MB");
         }
 
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException e) {
+            throw new BusinessException(500, "文件上传失败");
+        }
+
+        if (bytes.length > MAX_UPLOAD_BYTES) {
+            throw BusinessException.badRequest("文件大小不能超过5MB");
+        }
+        if (!isValidImageMagic(bytes)) {
+            throw BusinessException.badRequest("文件内容不是有效的图片格式");
+        }
+
         String datePath = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String fileName = datePath + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8) + ext;
 
         Path dirPath = Paths.get(uploadDir, datePath).toAbsolutePath();
         try {
             Files.createDirectories(dirPath);
-            Files.write(dirPath.resolve(fileName), file.getBytes());
+            Files.write(dirPath.resolve(fileName), bytes);
         } catch (IOException e) {
             throw new BusinessException(500, "文件上传失败");
         }
 
         return urlPrefix(basePath) + "/uploads/" + datePath + "/" + fileName;
+    }
+
+    static boolean isValidImageMagic(byte[] bytes) {
+        if (bytes == null || bytes.length < 4) {
+            return false;
+        }
+        // JPEG: FF D8 FF
+        if ((bytes[0] & 0xFF) == 0xFF
+                && (bytes[1] & 0xFF) == 0xD8
+                && (bytes[2] & 0xFF) == 0xFF) {
+            return true;
+        }
+        // PNG: 89 50 4E 47
+        if ((bytes[0] & 0xFF) == 0x89
+                && (bytes[1] & 0xFF) == 0x50
+                && (bytes[2] & 0xFF) == 0x4E
+                && (bytes[3] & 0xFF) == 0x47) {
+            return true;
+        }
+        // GIF: 47 49 46 38 ("GIF8")
+        if ((bytes[0] & 0xFF) == 0x47
+                && (bytes[1] & 0xFF) == 0x49
+                && (bytes[2] & 0xFF) == 0x46
+                && (bytes[3] & 0xFF) == 0x38) {
+            return true;
+        }
+        // WEBP: RIFF....WEBP
+        return bytes.length >= 12
+                && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
     }
 
     static String urlPrefix(String basePath) {

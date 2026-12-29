@@ -1,5 +1,8 @@
 package com.teasmart.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import java.util.List;
 
 /**
@@ -9,7 +12,11 @@ import java.util.List;
  */
 public class ChatRequest {
 
+    @NotBlank(message = "消息不能为空")
+    @Size(max = 2000, message = "消息长度不能超过2000")
     private String message;
+
+    @Size(max = 50, message = "历史消息数量不能超过50")
     private List<ChatMessage> history;
 
     public String getMessage() { return message; }

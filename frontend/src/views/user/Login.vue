@@ -4,7 +4,7 @@
       <div class="auth__brand">
         <div class="seal seal--lg auth__seal">茶</div>
         <div class="auth__wordmark font-display">TeaSmart</div>
-        <div class="auth__cn font-heading">茶 · 智</div>
+        <div class="auth__cn font-heading">茶小智</div>
       </div>
       <p class="auth__poem">一盏清雅，余韵悠长</p>
 
@@ -18,7 +18,7 @@
           <el-input v-model="form.password" type="password" placeholder="密码" :prefix-icon="Lock" show-password />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" class="auth__btn" :loading="loading" @click="handleLogin">登 录</el-button>
+          <el-button type="primary" native-type="submit" class="auth__btn" :loading="loading">登 录</el-button>
         </el-form-item>
       </el-form>
 
@@ -33,7 +33,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import request from '@/utils/request'
+import { login } from '@/api'
 import { ElMessage } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
 
@@ -49,10 +49,11 @@ const rules = {
 }
 
 async function handleLogin() {
-  await formRef.value.validate()
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) return
   loading.value = true
   try {
-    const res = await request.post('/auth/login', form)
+    const res = await login(form)
     userStore.setLogin(res.data)
     ElMessage.success('登录成功')
     router.push('/')

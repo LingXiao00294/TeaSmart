@@ -12,6 +12,7 @@ import com.teasmart.entity.User;
 import com.teasmart.mapper.UserMapper;
 import com.teasmart.vo.LoginVO;
 import com.teasmart.vo.UserVO;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +43,12 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setPhone(req.getPhone());
         user.setRole("USER");
-        userMapper.insert(user);
+        user.setTokenVersion(0);
+        try {
+            userMapper.insert(user);
+        } catch (DuplicateKeyException e) {
+            throw BusinessException.conflict("用户名已存在");
+        }
 
         return toVO(user);
     }
@@ -54,7 +60,8 @@ public class AuthService {
             throw new BusinessException(401, "用户名或密码错误");
         }
 
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
+        String token = jwtUtil.generateToken(
+                user.getId(), user.getUsername(), user.getRole(), user.getTokenVersion());
 
         LoginVO vo = new LoginVO();
         vo.setToken(token);
@@ -98,7 +105,8 @@ public class AuthService {
         userMapper.update(null, new LambdaUpdateWrapper<User>()
                 .eq(User::getId, userId)
                 .set(User::getPassword, passwordEncoder.encode(req.getNewPassword()))
-                .set(User::getUpdatedAt, LocalDateTime.now()));
+                .set(User::getUpdatedAt, LocalDateTime.now())
+                .setSql("token_version = token_version + 1"));
     }
 
     private UserVO toVO(User user) {

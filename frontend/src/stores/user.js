@@ -1,9 +1,24 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
+function loadStoredUserInfo() {
+  const raw = localStorage.getItem('userInfo')
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed
+    }
+  } catch {
+    // ignore corrupted JSON
+  }
+  localStorage.removeItem('userInfo')
+  return null
+}
+
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
-  const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || 'null'))
+  const userInfo = ref(loadStoredUserInfo())
 
   function setLogin(data) {
     token.value = data.token

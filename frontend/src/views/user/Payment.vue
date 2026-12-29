@@ -13,7 +13,7 @@
 
       <section class="card rise" style="animation-delay: 0.05s">
         <div class="card__title font-heading">茶 · 明细</div>
-        <div v-for="item in order.items" :key="item.productId" class="pay-item">
+        <div v-for="(item, idx) in order.items" :key="`${item.productId}-${item.specInfo || ''}-${idx}`" class="pay-item">
           <div class="pay-item__main">
             <div class="pay-item__name font-heading">{{ item.productName }}</div>
             <div class="pay-item__spec">{{ item.specInfo }}</div>

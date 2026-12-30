@@ -1,7 +1,7 @@
 <template>
   <AppShell>
   <div class="detail">
-    <AppHeader title="茶 · 详" back-to="/orders" />
+    <AppHeader title="订单详情" back-to="/orders" />
 
     <div v-if="order" class="detail__content">
       <section class="card rise">
@@ -12,7 +12,7 @@
       </section>
 
       <section class="card rise" style="animation-delay: 0.05s">
-        <div class="card__title font-heading">茶 · 明细</div>
+        <div class="card__title font-heading">商品明细</div>
         <div v-for="(item, idx) in order.items" :key="`${item.productId}-${item.specInfo || ''}-${idx}`" class="detail-item">
           <div class="detail-item__main">
             <div class="detail-item__name font-heading">{{ item.productName }}</div>
@@ -26,14 +26,14 @@
       </section>
 
       <section class="card detail__total rise" style="animation-delay: 0.1s">
-        <span class="font-heading detail__total-label">总计</span>
+        <span class="font-heading detail__total-label">合计</span>
         <span class="price detail__total-amount"><small>¥</small>{{ order.totalAmount }}</span>
       </section>
 
       <p v-if="order.remark" class="detail__remark">备注：{{ order.remark }}</p>
 
       <div v-if="order.status === 0" class="detail__actions tea-actions">
-        <el-button type="primary" size="large" class="detail__pay" @click="$router.push(`/pay/${order.id}`)">去 · 支付</el-button>
+        <el-button type="primary" size="large" class="detail__pay" @click="$router.push(`/pay/${order.id}`)">去支付</el-button>
         <el-button type="danger" plain size="large" class="detail__cancel" :loading="cancelling" @click="handleCancel">取消订单</el-button>
       </div>
     </div>
@@ -69,14 +69,17 @@ function statusType(s) {
 
 async function handleCancel() {
   try {
-    await ElMessageBox.confirm('确定取消此单？', '提示')
+    await ElMessageBox.confirm('确定要取消该订单吗？取消后订单将无法恢复。', '取消订单', {
+      confirmButtonText: '确定取消',
+      cancelButtonText: '再想想',
+    })
   } catch {
     return
   }
   cancelling.value = true
   try {
     await cancelOrder(order.value.id)
-    ElMessage.success('已取消')
+    ElMessage.success('订单已取消')
     order.value = (await getOrderDetail(route.params.id)).data
   } catch (e) {
     ElMessage.error(e.message || '取消失败')

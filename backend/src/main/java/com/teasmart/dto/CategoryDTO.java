@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Size;
 
 public class CategoryDTO {
 
-    @NotBlank(message = "分类名不能为空")
-    @Size(max = 50, message = "分类名长度不能超过50")
+    @NotBlank(message = "分类名称不能为空")
+    @Size(max = 50, message = "分类名称长度不能超过 50 个字符")
     private String name;
 
     @Min(value = 0, message = "排序不能为负数")

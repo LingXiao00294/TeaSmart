@@ -37,7 +37,7 @@ public class GlobalExceptionHandler {
     public Result<Void> handleValidation(MethodArgumentNotValidException e) {
         String msg = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
-                .collect(Collectors.joining(", "));
+                .collect(Collectors.joining("；"));
         return Result.fail(400, msg);
     }
 

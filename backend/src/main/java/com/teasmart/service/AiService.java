@@ -137,7 +137,7 @@ public class AiService {
         SseEmitter emitter = new SseEmitter(60000L);
 
         if (!aiConfig.isAvailable()) {
-            sendSseErrorAndComplete(emitter, "AI 功能暂未配置 API Key，无法使用聊天功能。");
+            sendSseErrorAndComplete(emitter, "智能助手暂未配置，暂无法使用对话功能。");
             return emitter;
         }
 
@@ -159,7 +159,7 @@ public class AiService {
             chatExecutor.execute(() -> streamChat(emitter, message, history, cancelled, callRef));
         } catch (RejectedExecutionException e) {
             log.warn("AI 聊天线程池已满，拒绝新请求");
-            sendSseErrorAndComplete(emitter, "当前咨询人数较多，请稍后再试");
+            sendSseErrorAndComplete(emitter, "当前咨询人数较多，请稍后再试。");
         }
 
         return emitter;
@@ -224,7 +224,7 @@ public class AiService {
             try (Response response = call.execute()) {
                 if (!response.isSuccessful() || response.body() == null) {
                     if (!cancelled.get()) {
-                        sendSseErrorAndComplete(emitter, "AI 服务返回错误: " + response.code());
+                        sendSseErrorAndComplete(emitter, "AI 服务异常（状态码：" + response.code() + "），请稍后重试。");
                     }
                     return;
                 }
@@ -248,7 +248,7 @@ public class AiService {
                 return;
             }
             log.warn("AI聊天失败: {}", e.getMessage());
-            sendSseErrorAndComplete(emitter, "抱歉，AI 服务暂时不可用。");
+            sendSseErrorAndComplete(emitter, "抱歉，AI 服务暂时不可用，请稍后重试。");
         }
     }
 
@@ -438,7 +438,7 @@ public class AiService {
     }
 
     private List<RecommendVO> mockRecommend(List<Product> products) {
-        List<String> reasons = List.of("人气爆款，口感醇厚，不容错过", "清爽解腻，夏日必备", "经典口味，好评如潮");
+        List<String> reasons = List.of("人气热销，口感醇厚，值得一试", "门店精选，风味层次丰富", "经典口碑之选，好评不断");
         return products.stream().limit(3).map(p -> {
             RecommendVO vo = new RecommendVO();
             vo.setProductId(p.getId());

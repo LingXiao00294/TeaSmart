@@ -1,7 +1,7 @@
 <template>
   <AppShell>
   <div class="menu">
-    <AppHeader title="茶 · 单" back-to="/" />
+    <AppHeader title="点单" back-to="/" />
 
     <div class="menu__body">
       <aside class="menu__rail">
@@ -38,13 +38,13 @@
               <span class="price prod__price"><small>¥</small>{{ p.price }}</span>
             </div>
           </div>
-          <button class="prod__add" @click.stop="openSpec(p)" aria-label="收入茶盏">
+          <button class="prod__add" @click.stop="openSpec(p)" aria-label="加入购物车">
             <el-icon :size="18"><Plus /></el-icon>
           </button>
         </article>
 
         <div v-if="!products.length" class="menu__empty">
-          <el-empty description="此间暂无茶品" />
+          <el-empty description="该分类暂无商品" />
         </div>
       </div>
     </div>
@@ -75,7 +75,7 @@
           <el-input-number v-model="quantity" :min="1" :max="99" />
         </div>
         <el-button type="primary" size="large" class="spec__btn" @click="handleAddToCart">
-          收入茶盏
+          加入购物车
         </el-button>
       </div>
     </el-drawer>
@@ -163,7 +163,7 @@ async function handleAddToCart() {
   const specIds = Object.values(selectedSpecs.value)
   try {
     await addToCart({ productId: selectedProduct.value.id, specIds, quantity: quantity.value })
-    ElMessage.success('已收入茶盏')
+    ElMessage.success('已加入购物车')
     drawerVisible.value = false
     refreshCartCount()  // 实时同步底部购物车角标
   } catch (e) {
@@ -365,7 +365,8 @@ async function handleAddToCart() {
   border-radius: var(--radius);
   font-family: var(--font-heading);
   font-size: 15px;
-  letter-spacing: 4px;
+  letter-spacing: 2px;
+  text-indent: 2px;
 }
 
 </style>

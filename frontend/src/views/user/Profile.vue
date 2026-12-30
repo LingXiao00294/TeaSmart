@@ -1,13 +1,13 @@
 <template>
   <AppShell>
-  <AppHeader title="我 · 的" back-to="/" />
+  <AppHeader title="我的" back-to="/" />
   <div class="profile">
     <div class="profile__hero rise">
-      <div class="seal seal--lg profile__avatar">{{ user?.username?.[0]?.toUpperCase() || '客' }}</div>
-      <div class="profile__name font-heading">{{ user?.username || '茶客' }}</div>
+      <div class="seal seal--lg profile__avatar">{{ user?.username?.[0]?.toUpperCase() || '茶' }}</div>
+      <div class="profile__name font-heading">{{ user?.username || '茶小智用户' }}</div>
       <div class="profile__role">
         <span class="profile__role-tag" :class="{ 'profile__role-tag--admin': user?.role === 'ADMIN' }">
-          {{ user?.role === 'ADMIN' ? '掌柜' : '茶客' }}
+          {{ user?.role === 'ADMIN' ? '管理员' : '普通用户' }}
         </span>
       </div>
     </div>
@@ -16,7 +16,7 @@
       <button type="button" class="profile__row profile__row--action" @click="openPhoneDialog">
         <span class="profile__label font-heading">手机号码</span>
         <span class="profile__value profile__value--link">
-          {{ user?.phone || '尚未留下联络' }}
+          {{ user?.phone || '未填写' }}
           <el-icon><ArrowRight /></el-icon>
         </span>
       </button>
@@ -38,9 +38,9 @@
         class="profile__btn"
         @click="$router.push('/admin')"
       >
-        进入 · 掌柜后台
+        进入管理后台
       </el-button>
-      <el-button type="danger" plain size="large" class="profile__btn" @click="handleLogout">退出 · 茶席</el-button>
+      <el-button type="danger" plain size="large" class="profile__btn" @click="handleLogout">退出登录</el-button>
     </section>
 
     <div class="profile__foot">
@@ -52,7 +52,7 @@
   <el-dialog v-model="phoneDialogVisible" title="修改手机号" width="360px" destroy-on-close>
     <el-form :model="phoneForm" label-width="72px">
       <el-form-item label="手机号">
-        <el-input v-model="phoneForm.phone" placeholder="选填，便于联络" maxlength="20" clearable />
+        <el-input v-model="phoneForm.phone" placeholder="请输入手机号（选填）" maxlength="20" clearable />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -108,7 +108,7 @@ const passwordRules = {
   oldPassword: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 100, message: '密码长度 6-100 位', trigger: 'blur' },
+    { min: 6, max: 100, message: '密码长度为 6-100 位', trigger: 'blur' },
   ],
   confirmPassword: [
     { required: true, message: '请再次输入新密码', trigger: 'blur' },
@@ -168,7 +168,7 @@ async function savePassword() {
 
 async function handleLogout() {
   try {
-    await ElMessageBox.confirm('确定退出茶席？', '提示')
+    await ElMessageBox.confirm('确定要退出登录吗？', '提示')
   } catch {
     return
   }

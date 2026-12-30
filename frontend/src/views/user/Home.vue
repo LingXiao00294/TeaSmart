@@ -14,7 +14,7 @@
             </div>
           </div>
         </div>
-        <p class="hero__poem">一盏清雅 · 余韵悠长</p>
+        <p class="hero__poem">一盏清茶，余韵悠长</p>
       </div>
     </header>
 
@@ -32,11 +32,11 @@
       </el-carousel>
     </section>
 
-    <!-- 茶类 -->
+    <!-- 商品分类 -->
     <section class="block rise" style="animation-delay: 0.05s">
       <div class="sec-head">
         <span class="sec-head__tick"></span>
-        <h3 class="sec-head__title font-heading">寻 · 茶类</h3>
+        <h3 class="sec-head__title font-heading">精选分类</h3>
       </div>
       <div class="cat-grid">
         <div
@@ -56,24 +56,24 @@
     <section class="block rise" style="animation-delay: 0.1s">
       <div class="sec-head">
         <div class="seal seal--sm sec-head__seal">荐</div>
-        <h3 class="sec-head__title font-heading">茶小智 · 荐茶</h3>
+        <h3 class="sec-head__title font-heading">茶小智推荐</h3>
       </div>
       <div v-if="recommends.length" class="rec-track">
         <article v-for="r in recommends" :key="r.productId" class="rec" @click="goMenu()">
           <div class="rec__name font-heading">{{ r.name }}</div>
           <hr class="gold-line rec__line" />
           <p class="rec__reason">{{ r.reason }}</p>
-          <span class="rec__go">尝这一盏 →</span>
+          <span class="rec__go">去看看 →</span>
         </article>
       </div>
       <div v-else class="rec-empty">
-        <span class="font-heading">茶小智正为您择茶…</span>
+        <span class="font-heading">正在为您挑选推荐…</span>
       </div>
     </section>
 
     <div class="home__foot">
       <hr class="gold-line" />
-      <p class="home__foot-txt font-heading">— 茶小智 TeaSmart —</p>
+      <p class="home__foot-txt font-heading">茶小智 TeaSmart</p>
     </div>
   </div>
   </AppShell>
@@ -199,7 +199,7 @@ function goBanner(link) {
   margin: 22px 0 0;
   font-family: var(--font-heading);
   font-size: 14px;
-  letter-spacing: 4px;
+  letter-spacing: 3px;
   opacity: 0.85;
 }
 

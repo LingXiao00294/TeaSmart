@@ -30,7 +30,7 @@
           <div class="chat-head__seal seal seal--sm">茶</div>
           <div class="chat-head__meta">
             <div class="chat-head__name">茶小智</div>
-            <div class="chat-head__sub">为你寻一盏好茶</div>
+            <div class="chat-head__sub">智能点单助手</div>
           </div>
           <button class="chat-close" @click="visible = false" aria-label="关闭">
             <el-icon :size="16"><Close /></el-icon>
@@ -43,14 +43,14 @@
           </div>
           <!-- 仅在等待 AI 首字时显示；首个 token 到达后由流式气泡接管 -->
           <div v-if="thinking" class="msg msg--ai">
-            <div class="msg__bubble msg__bubble--muted">烹茶中…</div>
+            <div class="msg__bubble msg__bubble--muted">正在思考…</div>
           </div>
         </div>
 
         <div class="chat-input">
           <el-input
             v-model="input"
-            placeholder="说点什么，如「推荐一杯不苦的茶」"
+            placeholder="试试问：推荐一杯不苦的茶"
             @keyup.enter="onEnterKey"
             :disabled="loading"
             size="default"
@@ -314,7 +314,7 @@ async function sendMessage() {
     })
 
     // 鉴权失败：401 走与 axios 拦截器一致的登出+跳登录后直接返回（finally 复位状态），
-    // 不再 throw 进 catch 推"小智暂歇"，避免登出过程中冒出占位气泡。
+    // 不再 throw 进 catch 推兜底提示，避免登出过程中冒出占位气泡。
     if (!response.ok) {
       if (response.status === 401) {
         handleUnauthorized()
@@ -350,7 +350,7 @@ async function sendMessage() {
         scrollToBottom()
         return
       }
-      // 首个 token 到达：插入 AI 气泡，并停止「烹茶中…」
+      // 首个 token 到达：插入 AI 气泡，并停止「正在思考…」
       if (aiMsgIndex < 0) {
         aiMsgIndex = messages.value.length
         messages.value.push({ role: 'ai', content: '' })
@@ -399,7 +399,7 @@ async function sendMessage() {
   } catch (e) {
     if (controller.signal.aborted) return
     flushAiRender()
-    messages.value.push({ role: 'ai', content: aiContent ? '回答未完成，请重试。' : '小智暂歇，稍后再来' })
+    messages.value.push({ role: 'ai', content: aiContent ? '回答未完成，请重试。' : '茶小智暂时开小差了，请稍后重试。' })
   } finally {
     flushAiRender()
     if (abortCtrl === controller) {

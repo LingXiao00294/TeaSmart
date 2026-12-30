@@ -1,7 +1,7 @@
 <template>
   <AppShell>
   <div class="pay">
-    <AppHeader title="茶 · 付" back-to="/orders" />
+    <AppHeader title="订单支付" back-to="/orders" />
 
     <div v-if="order" class="pay__content">
       <section class="card rise">
@@ -12,7 +12,7 @@
       </section>
 
       <section class="card rise" style="animation-delay: 0.05s">
-        <div class="card__title font-heading">茶 · 明细</div>
+        <div class="card__title font-heading">商品明细</div>
         <div v-for="(item, idx) in order.items" :key="`${item.productId}-${item.specInfo || ''}-${idx}`" class="pay-item">
           <div class="pay-item__main">
             <div class="pay-item__name font-heading">{{ item.productName }}</div>
@@ -26,7 +26,7 @@
       </section>
 
       <section class="card pay__total rise" style="animation-delay: 0.1s">
-        <span class="font-heading pay__total-label">待付总计</span>
+        <span class="font-heading pay__total-label">应付金额</span>
         <span class="price pay__total-amount"><small>¥</small>{{ order.totalAmount }}</span>
       </section>
 
@@ -40,7 +40,7 @@
           :loading="paying"
           :disabled="!canOperate"
           @click="handlePay"
-        >{{ paying ? '处理中…' : '确认支付' }}</el-button>
+        >{{ paying ? '支付中…' : '确认支付' }}</el-button>
         <el-button
           type="danger"
           plain
@@ -111,8 +111,8 @@ async function handlePay() {
 async function handleCancel() {
   if (!canOperate.value) return
   try {
-    await ElMessageBox.confirm('确定取消此单？茶品将不再保留。', '取消订单', {
-      confirmButtonText: '确认取消',
+    await ElMessageBox.confirm('确定要取消该订单吗？取消后订单将无法恢复。', '取消订单', {
+      confirmButtonText: '确定取消',
       cancelButtonText: '再想想',
     })
   } catch {

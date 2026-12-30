@@ -6,27 +6,27 @@
         <div class="auth__wordmark font-display">TeaSmart</div>
         <div class="auth__cn font-heading">茶小智</div>
       </div>
-      <p class="auth__poem">结缘茶席，开启茶艺之旅</p>
+      <p class="auth__poem">欢迎加入茶小智，品味现制好茶</p>
 
       <hr class="gold-line auth__divider" />
 
       <el-form ref="formRef" :model="form" :rules="rules" @submit.prevent="handleRegister" size="large" class="auth__form">
         <el-form-item prop="username">
-          <el-input v-model="form.username" placeholder="用户名" :prefix-icon="User" />
+          <el-input v-model="form.username" placeholder="请输入用户名" :prefix-icon="User" />
         </el-form-item>
         <el-form-item prop="password">
-          <el-input v-model="form.password" type="password" placeholder="密码" :prefix-icon="Lock" show-password />
+          <el-input v-model="form.password" type="password" placeholder="请输入密码（至少 6 位）" :prefix-icon="Lock" show-password />
         </el-form-item>
         <el-form-item prop="phone">
-          <el-input v-model="form.phone" maxlength="20" placeholder="手机号（选填）" :prefix-icon="Phone" />
+          <el-input v-model="form.phone" maxlength="20" placeholder="请输入手机号（选填）" :prefix-icon="Phone" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" native-type="submit" class="auth__btn" :loading="loading">注 册</el-button>
+          <el-button type="primary" native-type="submit" class="auth__btn" :loading="loading">注册</el-button>
         </el-form-item>
       </el-form>
 
       <div class="auth__links">
-        <router-link to="/login">已有账号 · 返回登录</router-link>
+        <router-link to="/login">已有账号？立即登录</router-link>
       </div>
     </div>
   </div>
@@ -46,9 +46,9 @@ const loading = ref(false)
 const form = reactive({ username: '', password: '', phone: '' })
 const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' },
-             { min: 2, max: 50, message: '长度2-50', trigger: 'blur' }],
+             { min: 2, max: 50, message: '用户名长度为 2-50 个字符', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' },
-             { min: 6, max: 100, message: '密码长度6-100位', trigger: 'blur' }],
+             { min: 6, max: 100, message: '密码长度为 6-100 位', trigger: 'blur' }],
 }
 
 async function handleRegister() {
@@ -134,8 +134,8 @@ async function handleRegister() {
   border-radius: var(--radius);
   font-family: var(--font-heading);
   font-size: 16px;
-  letter-spacing: 8px;
-  padding-left: 16px;
+  letter-spacing: 6px;
+  text-indent: 6px;
 }
 .auth__links {
   margin-top: 18px;

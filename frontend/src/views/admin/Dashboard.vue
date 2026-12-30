@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="page-header">
-      <h2 class="page-header__title font-heading">营业 · 概览</h2>
-      <p class="page-header__sub">今日茶席，一览无余</p>
+      <h2 class="page-header__title font-heading">营业概览</h2>
+      <p class="page-header__sub">今日经营数据一览</p>
     </div>
 
     <el-row :gutter="16">
@@ -28,10 +28,10 @@ import { ElMessage } from 'element-plus'
 import { ShoppingCart, Money, User, Goods } from '@element-plus/icons-vue'
 
 const cards = ref([
-  { label: '今日接单', value: 0, icon: markRaw(ShoppingCart), color: '#2f5233', bg: '#e8efe6' },
+  { label: '今日订单', value: 0, icon: markRaw(ShoppingCart), color: '#2f5233', bg: '#e8efe6' },
   { label: '今日营收', value: '¥0', icon: markRaw(Money), color: '#8b5a2b', bg: '#efe4d5' },
-  { label: '客户总量', value: 0, icon: markRaw(User), color: '#c0392b', bg: '#f6e3e0' },
-  { label: '在售茶品', value: 0, icon: markRaw(Goods), color: '#6e8b5a', bg: '#e9eede' },
+  { label: '用户总数', value: 0, icon: markRaw(User), color: '#c0392b', bg: '#f6e3e0' },
+  { label: '在售商品', value: 0, icon: markRaw(Goods), color: '#6e8b5a', bg: '#e9eede' },
 ])
 
 onMounted(async () => {

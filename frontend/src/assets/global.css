@@ -45,7 +45,7 @@ h1, h2, h3, h4 {
   -webkit-backdrop-filter: blur(2px);
 }
 
-/* —— 居中弹窗（确认茶单等）：桌面端收口到主容器宽度，居中浮层 —— */
+/* —— 居中弹窗（确认订单等）：桌面端收口到主容器宽度，居中浮层 —— */
 .el-dialog.tea-dialog {
   width: min(92vw, 460px);
   background: var(--tea-paper-2);

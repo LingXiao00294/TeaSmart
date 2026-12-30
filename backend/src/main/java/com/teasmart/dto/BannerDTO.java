@@ -8,10 +8,10 @@ import jakarta.validation.constraints.Size;
 public class BannerDTO {
 
     @NotBlank(message = "图片不能为空")
-    @Size(max = 255, message = "图片路径长度不能超过255")
+    @Size(max = 255, message = "图片地址长度不能超过 255 个字符")
     private String image;
 
-    @Size(max = 255, message = "跳转链接长度不能超过255")
+    @Size(max = 255, message = "跳转链接长度不能超过 255 个字符")
     private String link;
 
     @Min(value = 0, message = "排序不能为负数")

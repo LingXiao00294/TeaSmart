@@ -1,7 +1,7 @@
 <template>
   <AppShell>
   <div class="cart">
-    <AppHeader title="茶 · 盏" back-to="/" />
+    <AppHeader title="购物车" back-to="/" />
 
     <div v-if="items.length" class="cart__list">
       <div
@@ -33,13 +33,13 @@
 
     <div v-else class="cart__empty">
       <div class="cart__empty-seal seal seal--lg">空</div>
-      <p class="cart__empty-txt font-heading">茶盏尚空</p>
-      <el-button type="primary" class="cart__empty-btn" @click="$router.push('/menu')">去 · 点茶</el-button>
+      <p class="cart__empty-txt font-heading">购物车还是空的</p>
+      <el-button type="primary" class="cart__empty-btn" @click="$router.push('/menu')">去点单</el-button>
     </div>
 
     <el-dialog
       v-model="showCheckout"
-      title="确认茶单"
+      title="确认订单"
       :close-on-click-modal="false"
       class="tea-dialog"
       modal-class="tea-overlay"
@@ -47,7 +47,7 @@
       <template #header>
         <div class="checkout-head">
           <span class="seal seal--sm">单</span>
-          <span class="checkout-head__title font-heading">确认茶单</span>
+          <span class="checkout-head__title font-heading">确认订单</span>
         </div>
       </template>
       <div v-for="item in items" :key="item.id" class="checkout-row">
@@ -56,13 +56,13 @@
       </div>
       <hr class="gold-line checkout-divider" />
       <div class="checkout-total">
-        <span>总计</span>
+        <span>合计</span>
         <span class="price"><small>¥</small>{{ totalPrice }}</span>
       </div>
-      <el-input v-model="remark" maxlength="255" placeholder="备注（如：少冰、半糖）" class="checkout-remark" />
+      <el-input v-model="remark" maxlength="255" placeholder="订单备注（选填，如：少冰、分开打包）" class="checkout-remark" />
       <template #footer>
-        <el-button class="checkout-cancel" @click="showCheckout = false">再想想</el-button>
-        <el-button type="primary" :loading="ordering" class="checkout-submit" @click="handleOrder">下 · 单</el-button>
+        <el-button class="checkout-cancel" @click="showCheckout = false">取消</el-button>
+        <el-button type="primary" :loading="ordering" class="checkout-submit" @click="handleOrder">提交订单</el-button>
       </template>
     </el-dialog>
   </div>
@@ -74,7 +74,7 @@
           <span class="cart__bar-label">合计</span>
           <span class="price cart__bar-amount"><small>¥</small>{{ totalPrice }}</span>
         </div>
-        <el-button type="primary" size="large" class="cart__checkout" @click="showCheckout = true">去 · 结账</el-button>
+        <el-button type="primary" size="large" class="cart__checkout" @click="showCheckout = true">去结算</el-button>
       </div>
     </transition>
   </template>
@@ -133,7 +133,7 @@ async function handleUpdate(id, quantity) {
 
 async function handleDelete(id) {
   try {
-    await ElMessageBox.confirm('确定移除此茶品？', '提示')
+    await ElMessageBox.confirm('确定要移除该商品吗？', '提示')
   } catch {
     return
   }
@@ -238,7 +238,7 @@ async function handleOrder() {
 .cart__empty-txt {
   font-size: 15px;
   color: var(--tea-text-3);
-  letter-spacing: 4px;
+  letter-spacing: 2px;
   margin-bottom: 24px;
 }
 .cart__empty-btn {
@@ -246,7 +246,8 @@ async function handleOrder() {
   height: 42px;
   padding: 0 28px;
   font-family: var(--font-heading);
-  letter-spacing: 3px;
+  letter-spacing: 2px;
+  text-indent: 2px;
 }
 
 /* 结算栏（AppShell footer 插槽，常驻于滚动区与导航栏之间） */
@@ -284,7 +285,8 @@ async function handleOrder() {
   height: 44px;
   padding: 0 26px;
   font-family: var(--font-heading);
-  letter-spacing: 3px;
+  letter-spacing: 2px;
+  text-indent: 2px;
 }
 .bar-slide-enter-active,
 .bar-slide-leave-active {
@@ -343,11 +345,13 @@ async function handleOrder() {
 .checkout-cancel {
   font-family: var(--font-heading);
   letter-spacing: 2px;
+  text-indent: 2px;
   border-radius: var(--radius);
 }
 .checkout-submit {
   font-family: var(--font-heading);
-  letter-spacing: 3px;
+  letter-spacing: 2px;
+  text-indent: 2px;
   border-radius: var(--radius);
 }
 </style>

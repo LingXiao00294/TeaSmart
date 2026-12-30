@@ -149,7 +149,7 @@ public class CartService {
         userMapper.lockUserById(userId);
         CartItem item = cartItemMapper.selectById(cartItemId);
         if (item == null || !item.getUserId().equals(userId)) {
-            throw BusinessException.notFound("购物车项不存在");
+            throw BusinessException.notFound("购物车商品不存在");
         }
         item.setQuantity(quantity);
         cartItemMapper.updateById(item);
@@ -160,7 +160,7 @@ public class CartService {
         userMapper.lockUserById(userId);
         CartItem item = cartItemMapper.selectById(cartItemId);
         if (item == null || !item.getUserId().equals(userId)) {
-            throw BusinessException.notFound("购物车项不存在");
+            throw BusinessException.notFound("购物车商品不存在");
         }
         cartItemSpecMapper.delete(
                 new LambdaQueryWrapper<CartItemSpec>().eq(CartItemSpec::getCartItemId, cartItemId));
@@ -205,7 +205,7 @@ public class CartService {
         for (Long specId : specIds) {
             ProductSpec spec = validMap.get(specId);
             if (spec == null) {
-                throw BusinessException.badRequest("规格ID " + specId + " 不属于该商品");
+                throw BusinessException.badRequest("所选规格不属于该商品");
             }
             selected.add(spec);
         }
@@ -215,7 +215,7 @@ public class CartService {
                 .collect(Collectors.groupingBy(ProductSpec::getSpecType, Collectors.counting()));
         for (var entry : typeCount.entrySet()) {
             if (entry.getValue() > 1) {
-                throw BusinessException.badRequest("每种规格类型最多选择一个");
+                throw BusinessException.badRequest("同类型规格最多选择一项");
             }
         }
 

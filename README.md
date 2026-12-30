@@ -18,7 +18,7 @@
 
 ### 管理后台（`/admin`，需 ADMIN 角色）
 
-- 📊 Dashboard：营收 / 订单 / 用户等运营统计
+- 📊 营业概览：营收 / 订单 / 用户等运营统计
 - 🍱 商品管理（含规格、图片上传）、分类管理、轮播图管理
 - 📋 订单管理（状态流转：待支付 → 已支付 → 制作中 → 已完成 / 已取消）
 - 👥 用户管理、🧠 AI 知识库管理（喂给 AI 的领域语料）
@@ -141,7 +141,7 @@ TeaSmart/
 │   │   └── common/               # Result 统一响应、异常处理、JwtUtil
 │   └── src/main/resources/
 │       ├── application.yml
-│       └── db/migration/         # Flyway 迁移脚本 (V1__ 建表 / V2__ 初始数据 / V3__ 知识库)
+│       └── db/migration/         # Flyway 迁移脚本 (V1__ 建表 / V2__ 初始数据 / V3__ 知识库 / V4__ 表结构加固 / V5__ 分类文案规范化)
 ├── frontend/                     # Vue 3 + Vite 前端
 │   └── src/
 │       ├── views/user/           # 用户端页面

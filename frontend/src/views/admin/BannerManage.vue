@@ -58,7 +58,7 @@
           </el-upload>
           <p class="upload-tip">支持 JPG / PNG / GIF / WEBP，单张不超过 5MB</p>
         </el-form-item>
-        <el-form-item label="链接"><el-input v-model="form.link" maxlength="255" placeholder="跳转链接" /></el-form-item>
+        <el-form-item label="链接"><el-input v-model="form.link" maxlength="255" placeholder="请输入跳转链接（选填）" /></el-form-item>
         <el-form-item label="排序"><el-input-number v-model="form.sortOrder" :min="0" /></el-form-item>
         <el-form-item label="状态"><el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" /></el-form-item>
       </el-form>
@@ -141,7 +141,7 @@ async function handleSave() {
     form.value.id
       ? await adminUpdateBanner(form.value.id, payload)
       : await adminCreateBanner(payload)
-    ElMessage.success('轮播已保存')
+    ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
   } catch (e) {
@@ -153,13 +153,13 @@ async function handleSave() {
 
 async function handleDelete(id) {
   try {
-    await ElMessageBox.confirm('确定删除该轮播图？', '提示', { type: 'warning' })
+    await ElMessageBox.confirm('确定要删除该轮播图吗？', '提示', { type: 'warning' })
   } catch {
     return
   }
   try {
     await adminDeleteBanner(id)
-    ElMessage.success('轮播已移除')
+    ElMessage.success('删除成功')
     loadData()
   } catch (e) {
     ElMessage.error(e.message || '删除失败')

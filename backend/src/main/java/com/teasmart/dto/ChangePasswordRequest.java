@@ -9,7 +9,7 @@ public class ChangePasswordRequest {
     private String oldPassword;
 
     @NotBlank(message = "新密码不能为空")
-    @Size(min = 6, max = 100, message = "新密码长度6-100")
+    @Size(min = 6, max = 100, message = "新密码长度为 6-100 位")
     private String newPassword;
 
     public String getOldPassword() { return oldPassword; }

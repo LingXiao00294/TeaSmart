@@ -27,7 +27,7 @@
       <el-table-column label="操作" width="180" fixed="right">
         <template #default="{ row }">
           <el-select v-if="nextStatuses[row.status]?.length" v-model="row._newStatus" size="small"
-            placeholder="变更状态" style="width:130px" @change="(val) => handleChangeStatus(row, val)">
+            placeholder="更新状态" style="width:130px" @change="(val) => handleChangeStatus(row, val)">
             <el-option v-for="s in nextStatuses[row.status]" :key="s" :label="statusText(s)" :value="s" />
           </el-select>
         </template>

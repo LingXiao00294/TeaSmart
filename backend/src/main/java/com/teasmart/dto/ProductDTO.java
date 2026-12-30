@@ -16,13 +16,13 @@ public class ProductDTO {
     @NotNull(message = "分类不能为空")
     private Long categoryId;
 
-    @NotBlank(message = "商品名不能为空")
-    @Size(max = 100, message = "商品名长度不能超过100")
+    @NotBlank(message = "商品名称不能为空")
+    @Size(max = 100, message = "商品名称长度不能超过 100 个字符")
     private String name;
 
     private String description;
 
-    @Size(max = 255, message = "图片路径长度不能超过255")
+    @Size(max = 255, message = "图片地址长度不能超过 255 个字符")
     private String image;
 
     @NotNull(message = "价格不能为空")

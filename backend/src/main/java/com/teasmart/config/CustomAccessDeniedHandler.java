@@ -23,6 +23,6 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        objectMapper.writeValue(response.getWriter(), Result.fail(403, "无权限"));
+        objectMapper.writeValue(response.getWriter(), Result.fail(403, "无访问权限"));
     }
 }

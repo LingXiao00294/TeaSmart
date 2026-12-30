@@ -1,7 +1,7 @@
 <template>
   <AppShell>
   <div class="orders">
-    <AppHeader title="茶 · 记" back-to="/" />
+    <AppHeader title="我的订单" back-to="/" />
 
     <div class="orders__tabs">
       <el-tabs v-model="activeTab" @tab-change="loadOrders" class="tea-tabs">
@@ -28,7 +28,7 @@
         </div>
         <div v-for="(item, idx) in o.items" :key="`${item.productId}-${item.specInfo || ''}-${idx}`" class="order__item">
           <span class="order__item-name font-heading">{{ item.productName }}<small>（{{ item.specInfo }}）</small></span>
-          <span class="order__item-amt">×{{ item.quantity }} <span class="price">{{ item.subtotal }}</span></span>
+          <span class="order__item-amt">×{{ item.quantity }} <span class="price">¥{{ item.subtotal }}</span></span>
         </div>
         <hr class="gold-line-flat order__sep" />
         <div class="order__foot">
@@ -46,8 +46,8 @@
     </div>
 
     <div v-else class="orders__empty">
-      <div class="seal seal--lg orders__empty-seal">记</div>
-      <p class="orders__empty-txt font-heading">尚无茶记</p>
+      <div class="seal seal--lg orders__empty-seal">单</div>
+      <p class="orders__empty-txt font-heading">暂无订单</p>
     </div>
   </div>
   </AppShell>

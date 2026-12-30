@@ -39,7 +39,11 @@ request.interceptors.response.use(
       message = data.message
     } else if (error.response?.status === 413) {
       message = '文件过大，请压缩后重试（最大 5MB）'
-    } else if (error.message && error.message !== 'Network Error') {
+    } else if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
+      message = '请求超时，请稍后重试'
+    } else if (error.message === 'Network Error') {
+      message = '网络连接失败，请检查网络后重试'
+    } else if (error.message && !/^Request failed with status code \d+$/.test(error.message)) {
       message = error.message
     }
     return Promise.reject(Object.assign(error, { message }))

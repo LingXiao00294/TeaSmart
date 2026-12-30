@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="page-header">
-      <h2>茶品管理</h2>
-      <el-button type="primary" @click="openForm()">新增茶品</el-button>
+      <h2>商品管理</h2>
+      <el-button type="primary" @click="openForm()">新增商品</el-button>
     </div>
 
     <div class="filter-bar">
@@ -11,7 +11,7 @@
       </el-select>
       <el-input
         v-model="query.keyword"
-        placeholder="搜索茶品名"
+        placeholder="搜索商品名称"
         clearable
         @keyup.enter="handleFilter"
         @clear="handleFilter"
@@ -32,7 +32,7 @@
           <span v-else class="prod-thumb--empty">-</span>
         </template>
       </el-table-column>
-      <el-table-column prop="name" label="茶品名" />
+      <el-table-column prop="name" label="商品名称" />
       <el-table-column prop="price" label="价格" width="100">
         <template #default="{ row }">¥{{ row.price }}</template>
       </el-table-column>
@@ -56,14 +56,14 @@
         v-model:current-page="query.page" @current-change="loadData" layout="prev, pager, next" />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑茶品' : '新增茶品'" width="620px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑商品' : '新增商品'" width="620px" destroy-on-close>
       <el-form :model="form" label-width="80px">
         <el-form-item label="分类">
-          <el-select v-model="form.categoryId" style="width:100%">
+          <el-select v-model="form.categoryId" placeholder="请选择分类" style="width:100%">
             <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="名称"><el-input v-model="form.name" maxlength="100" placeholder="茶品名称" /></el-form-item>
+        <el-form-item label="名称"><el-input v-model="form.name" maxlength="100" placeholder="请输入商品名称" /></el-form-item>
         <el-form-item label="图片">
           <div class="prod-upload-wrap">
             <el-upload
@@ -104,14 +104,14 @@
           </div>
         </el-form-item>
         <el-form-item label="价格"><el-input-number v-model="form.price" :min="0" :precision="2" style="width:100%" /></el-form-item>
-        <el-form-item label="描述"><el-input v-model="form.description" type="textarea" :rows="3" placeholder="茶品描述" /></el-form-item>
+        <el-form-item label="描述"><el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入商品描述" /></el-form-item>
         <el-form-item label="状态"><el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="上架" inactive-text="下架" /></el-form-item>
 
         <el-divider content-position="left">规格配置</el-divider>
         <div v-for="(group, type) in specGroups" :key="type" class="spec-section">
           <div class="spec-type-title">{{ specLabels[type] || type }}</div>
           <div v-for="(spec, i) in group" :key="i" class="spec-row">
-            <el-input v-model="spec.specName" maxlength="50" placeholder="规格名" style="width:150px" />
+            <el-input v-model="spec.specName" maxlength="50" placeholder="请输入规格名称" style="width:150px" />
             <el-input-number v-model="spec.priceDiff" :min="0" :precision="2" placeholder="加价" size="small" />
             <el-button link type="danger" @click="removeSpec(type, i)">删除</el-button>
           </div>
@@ -170,7 +170,7 @@ async function loadData() {
     list.value = res.data.records || []
     total.value = res.data.total || 0
   } catch (e) {
-    ElMessage.error(e.message || '加载茶品失败')
+    ElMessage.error(e.message || '加载商品失败')
   }
 }
 
@@ -224,7 +224,7 @@ async function openForm(row) {
       }
       specGroups.value = normalized
     } catch (e) {
-      ElMessage.error(e.message || '加载茶品详情失败')
+      ElMessage.error(e.message || '加载商品详情失败')
       return
     }
   } else {
@@ -246,7 +246,7 @@ async function handleSave() {
   }
   const name = (form.value.name || '').trim()
   if (!name) {
-    ElMessage.warning('请输入茶品名称')
+    ElMessage.warning('请输入商品名称')
     return
   }
   if (form.value.price == null || Number(form.value.price) < 0) {
@@ -270,7 +270,7 @@ async function handleSave() {
   try {
     const payload = { ...form.value, name, specs }
     form.value.id ? await adminUpdateProduct(form.value.id, payload) : await adminCreateProduct(payload)
-    ElMessage.success('茶品已保存')
+    ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
   } catch (e) {
@@ -282,16 +282,16 @@ async function handleSave() {
 
 async function handleDelete(id) {
   try {
-    await ElMessageBox.confirm('确定移除此茶品？', '提示', { type: 'warning' })
+    await ElMessageBox.confirm('确定要删除该商品吗？', '提示', { type: 'warning' })
   } catch {
     return
   }
   try {
     await adminDeleteProduct(id)
-    ElMessage.success('茶品已移除')
+    ElMessage.success('删除成功')
     loadData()
   } catch (e) {
-    ElMessage.error(e.message || '移除失败')
+    ElMessage.error(e.message || '删除失败')
   }
 }
 </script>

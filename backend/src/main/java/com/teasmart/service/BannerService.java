@@ -100,11 +100,11 @@ public class BannerService {
 
         int dot = originalName.lastIndexOf('.');
         if (dot < 0) {
-            throw BusinessException.badRequest("仅支持 jpg/png/gif/webp 格式");
+            throw BusinessException.badRequest("仅支持 JPG、PNG、GIF、WEBP 格式");
         }
         String ext = originalName.substring(dot).toLowerCase();
         if (!ALLOWED_EXTENSIONS.contains(ext)) {
-            throw BusinessException.badRequest("仅支持 jpg/png/gif/webp 格式");
+            throw BusinessException.badRequest("仅支持 JPG、PNG、GIF、WEBP 格式");
         }
 
         if (file.getSize() > MAX_UPLOAD_BYTES) {

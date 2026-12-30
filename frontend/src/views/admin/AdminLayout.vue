@@ -2,10 +2,10 @@
   <el-container class="admin-layout">
     <el-aside width="220px" class="sidebar">
       <div class="logo">
-        <div class="seal seal--md logo__seal">掌</div>
+        <div class="seal seal--md logo__seal">茶</div>
         <div class="logo__text">
           <span class="logo__cn font-heading">茶小智</span>
-          <span class="logo__en font-display">Admin</span>
+          <span class="logo__sub">管理后台</span>
         </div>
       </div>
       <hr class="gold-line logo__line" />
@@ -18,19 +18,19 @@
         active-text-color="#f7e9c6"
       >
         <el-menu-item index="/admin/dashboard"><el-icon><DataLine /></el-icon><span>营业概览</span></el-menu-item>
-        <el-menu-item index="/admin/categories"><el-icon><Files /></el-icon><span>茶品分类</span></el-menu-item>
-        <el-menu-item index="/admin/products"><el-icon><Goods /></el-icon><span>茶品管理</span></el-menu-item>
+        <el-menu-item index="/admin/categories"><el-icon><Files /></el-icon><span>分类管理</span></el-menu-item>
+        <el-menu-item index="/admin/products"><el-icon><Goods /></el-icon><span>商品管理</span></el-menu-item>
         <el-menu-item index="/admin/orders"><el-icon><Tickets /></el-icon><span>订单管理</span></el-menu-item>
-        <el-menu-item index="/admin/users"><el-icon><User /></el-icon><span>茶客管理</span></el-menu-item>
+        <el-menu-item index="/admin/users"><el-icon><User /></el-icon><span>用户管理</span></el-menu-item>
         <el-menu-item index="/admin/banners"><el-icon><Picture /></el-icon><span>轮播图管理</span></el-menu-item>
-        <el-menu-item index="/admin/knowledge"><el-icon><Reading /></el-icon><span>茶识管理</span></el-menu-item>
+        <el-menu-item index="/admin/knowledge"><el-icon><Reading /></el-icon><span>知识库管理</span></el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
       <el-header class="top-bar">
-        <span class="top-bar__title font-heading">掌柜 · 后台</span>
+        <span class="top-bar__title font-heading">茶小智管理后台</span>
         <div class="user-info">
-          <router-link to="/" class="top-bar__link">返回 · 前厅</router-link>
+          <router-link to="/" class="top-bar__link">返回前台</router-link>
           <el-button link @click="handleLogout">退出登录</el-button>
         </div>
       </el-header>
@@ -88,10 +88,11 @@ function handleLogout() {
   font-weight: 600;
   letter-spacing: 3px;
 }
-.logo__en {
+.logo__sub {
   color: var(--tea-gold);
-  font-size: 13px;
-  letter-spacing: 1px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  margin-top: 2px;
 }
 .logo__line {
   margin: 0 18px;

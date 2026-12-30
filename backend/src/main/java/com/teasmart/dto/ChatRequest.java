@@ -13,10 +13,10 @@ import java.util.List;
 public class ChatRequest {
 
     @NotBlank(message = "消息不能为空")
-    @Size(max = 2000, message = "消息长度不能超过2000")
+    @Size(max = 2000, message = "消息长度不能超过 2000 字")
     private String message;
 
-    @Size(max = 50, message = "历史消息数量不能超过50")
+    @Size(max = 50, message = "历史消息数量不能超过 50 条")
     private List<ChatMessage> history;
 
     public String getMessage() { return message; }

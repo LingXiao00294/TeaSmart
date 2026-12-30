@@ -12,11 +12,11 @@ public class SpecDTO {
     private Long id;
 
     @NotBlank(message = "规格类型不能为空")
-    @Size(max = 20, message = "规格类型长度不能超过20")
+    @Size(max = 20, message = "规格类型长度不能超过 20 个字符")
     private String specType;
 
     @NotBlank(message = "规格名称不能为空")
-    @Size(max = 50, message = "规格名称长度不能超过50")
+    @Size(max = 50, message = "规格名称长度不能超过 50 个字符")
     private String specName;
 
     @NotNull(message = "规格加价不能为空")

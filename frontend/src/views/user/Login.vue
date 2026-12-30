@@ -6,24 +6,24 @@
         <div class="auth__wordmark font-display">TeaSmart</div>
         <div class="auth__cn font-heading">茶小智</div>
       </div>
-      <p class="auth__poem">一盏清雅，余韵悠长</p>
+      <p class="auth__poem">一盏清茶，余韵悠长</p>
 
       <hr class="gold-line auth__divider" />
 
       <el-form ref="formRef" :model="form" :rules="rules" @submit.prevent="handleLogin" size="large" class="auth__form">
         <el-form-item prop="username">
-          <el-input v-model="form.username" placeholder="用户名" :prefix-icon="User" />
+          <el-input v-model="form.username" placeholder="请输入用户名" :prefix-icon="User" />
         </el-form-item>
         <el-form-item prop="password">
-          <el-input v-model="form.password" type="password" placeholder="密码" :prefix-icon="Lock" show-password />
+          <el-input v-model="form.password" type="password" placeholder="请输入密码" :prefix-icon="Lock" show-password />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" native-type="submit" class="auth__btn" :loading="loading">登 录</el-button>
+          <el-button type="primary" native-type="submit" class="auth__btn" :loading="loading">登录</el-button>
         </el-form-item>
       </el-form>
 
       <div class="auth__links">
-        <router-link to="/register">尚未入席 · 立即注册</router-link>
+        <router-link to="/register">还没有账号？立即注册</router-link>
       </div>
     </div>
   </div>
@@ -132,8 +132,8 @@ async function handleLogin() {
   border-radius: var(--radius);
   font-family: var(--font-heading);
   font-size: 16px;
-  letter-spacing: 8px;
-  padding-left: 16px;
+  letter-spacing: 6px;
+  text-indent: 6px;
 }
 .auth__links {
   margin-top: 18px;
